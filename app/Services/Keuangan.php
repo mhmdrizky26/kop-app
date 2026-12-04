@@ -241,51 +241,53 @@ class Keuangan
      */
     public static function bayarTagihan(Anggota $anggota, TahunBuku $tahun, Carbon $periode, array $bayar, string $metode, ?Carbon $tanggal = null, ?int $userId = null): int
     {
-        $periode = $periode->copy()->startOfMonth();
-        $anggota->load('pinjamanAktif');
-        $sisa = self::sisaTagihan(self::tagihan($anggota, $tahun, $periode), self::pembayaran($periode, $anggota->id)->first());
+        return DB::transaction(function () use ($anggota, $tahun, $periode, $bayar, $metode, $tanggal, $userId) {
+            Anggota::kunci($anggota->id);
 
-        $tanggal ??= $periode->isSameMonth(now()) ? today() : $periode->copy()->endOfMonth();
-        $dasar = [
-            'anggota_id' => $anggota->id, 'tanggal' => $tanggal->toDateString(), 'periode' => $periode->toDateString(),
-            'metode' => $metode, 'sumber' => 'tagihan', 'user_id' => $userId,
-        ];
+            $periode = $periode->copy()->startOfMonth();
+            $anggota->load('pinjamanAktif');
+            $sisa = self::sisaTagihan(self::tagihan($anggota, $tahun, $periode), self::pembayaran($periode, $anggota->id)->first());
 
-        $catat = [];
-        foreach (['pokok' => $sisa['pokok'], 'wajib' => $sisa['wajib'], 'manasuka' => PHP_INT_MAX] as $pos => $batas) {
-            $jumlah = min((int) ($bayar[$pos] ?? 0), $batas);
-            if ($jumlah > 0) {
-                $catat[] = $dasar + ['jenis' => self::POS_TAGIHAN[$pos], 'jumlah' => $jumlah];
-            }
-        }
+            $tanggal ??= $periode->isSameMonth(now()) ? today() : $periode->copy()->endOfMonth();
+            $dasar = [
+                'anggota_id' => $anggota->id, 'tanggal' => $tanggal->toDateString(), 'periode' => $periode->toDateString(),
+                'metode' => $metode, 'sumber' => 'tagihan', 'user_id' => $userId,
+            ];
 
-        $pinjamanDibayar = [];
-        foreach ($bayar['pinjaman'] ?? [] as $pinjamanId => $isi) {
-            $pinjaman = $anggota->pinjamanAktif->firstWhere('id', (int) $pinjamanId);
-            if (! $pinjaman) {
-                continue;
+            $catat = [];
+            foreach (['pokok' => $sisa['pokok'], 'wajib' => $sisa['wajib'], 'manasuka' => PHP_INT_MAX] as $pos => $batas) {
+                $jumlah = min((int) ($bayar[$pos] ?? 0), $batas);
+                if ($jumlah > 0) {
+                    $catat[] = $dasar + ['jenis' => self::POS_TAGIHAN[$pos], 'jumlah' => $jumlah];
+                }
             }
-            $angsuran = min((int) ($isi['angsuran'] ?? 0), $pinjaman->sisa);
-            $jasa = min((int) ($isi['jasa'] ?? 0), $sisa['pinjaman'][$pinjaman->id]['jasa'] ?? 0);
-            if ($angsuran > 0) {
-                $catat[] = $dasar + ['jenis' => 'angsuran', 'jumlah' => $angsuran, 'pinjaman_id' => $pinjaman->id];
-            }
-            if ($jasa > 0) {
-                $catat[] = $dasar + ['jenis' => 'jasa', 'jumlah' => $jasa, 'pinjaman_id' => $pinjaman->id];
-            }
-            $pinjamanDibayar[] = $pinjaman;
-        }
 
-        DB::transaction(function () use ($catat, $pinjamanDibayar) {
+            $pinjamanDibayar = [];
+            foreach ($bayar['pinjaman'] ?? [] as $pinjamanId => $isi) {
+                $pinjaman = $anggota->pinjamanAktif->firstWhere('id', (int) $pinjamanId);
+                if (! $pinjaman) {
+                    continue;
+                }
+                $angsuran = min((int) ($isi['angsuran'] ?? 0), $pinjaman->sisa);
+                $jasa = min((int) ($isi['jasa'] ?? 0), $sisa['pinjaman'][$pinjaman->id]['jasa'] ?? 0);
+                if ($angsuran > 0) {
+                    $catat[] = $dasar + ['jenis' => 'angsuran', 'jumlah' => $angsuran, 'pinjaman_id' => $pinjaman->id];
+                }
+                if ($jasa > 0) {
+                    $catat[] = $dasar + ['jenis' => 'jasa', 'jumlah' => $jasa, 'pinjaman_id' => $pinjaman->id];
+                }
+                $pinjamanDibayar[] = $pinjaman;
+            }
+
             foreach ($catat as $baris) {
                 Transaksi::create($baris);
             }
             foreach ($pinjamanDibayar as $pinjaman) {
                 $pinjaman->segarkanStatus();
             }
-        });
 
-        return count($catat);
+            return count($catat);
+        });
     }
 
     /**
@@ -294,29 +296,33 @@ class Keuangan
      */
     public static function bayarSisaTagihan(Anggota $anggota, TahunBuku $tahun, Carbon $periode, ?string $hanyaMetode = null, ?Carbon $tanggal = null, ?int $userId = null): int
     {
-        $anggota->load('pinjamanAktif');
-        $sisa = self::sisaTagihan(self::tagihan($anggota, $tahun, $periode), self::pembayaran($periode, $anggota->id)->first());
+        return DB::transaction(function () use ($anggota, $tahun, $periode, $hanyaMetode, $tanggal, $userId) {
+            Anggota::kunci($anggota->id);
 
-        $perMetode = [];
-        foreach (['pokok', 'wajib', 'manasuka'] as $pos) {
-            if ($sisa[$pos] > 0) {
-                $perMetode[$anggota->caraBayar($pos)][$pos] = $sisa[$pos];
-            }
-        }
-        foreach ($sisa['pinjaman'] as $id => $p) {
-            if ($p['angsuran'] + $p['jasa'] > 0) {
-                $perMetode[$anggota->caraBayar('angsuran')]['pinjaman'][$id] = ['angsuran' => $p['angsuran'], 'jasa' => $p['jasa']];
-            }
-        }
+            $anggota->load('pinjamanAktif');
+            $sisa = self::sisaTagihan(self::tagihan($anggota, $tahun, $periode), self::pembayaran($periode, $anggota->id)->first());
 
-        $jumlah = 0;
-        foreach ($perMetode as $metode => $bayar) {
-            if ($hanyaMetode === null || $hanyaMetode === $metode) {
-                $jumlah += self::bayarTagihan($anggota, $tahun, $periode, $bayar, $metode, $tanggal, $userId);
+            $perMetode = [];
+            foreach (['pokok', 'wajib', 'manasuka'] as $pos) {
+                if ($sisa[$pos] > 0) {
+                    $perMetode[$anggota->caraBayar($pos)][$pos] = $sisa[$pos];
+                }
             }
-        }
+            foreach ($sisa['pinjaman'] as $id => $p) {
+                if ($p['angsuran'] + $p['jasa'] > 0) {
+                    $perMetode[$anggota->caraBayar('angsuran')]['pinjaman'][$id] = ['angsuran' => $p['angsuran'], 'jasa' => $p['jasa']];
+                }
+            }
 
-        return $jumlah;
+            $jumlah = 0;
+            foreach ($perMetode as $metode => $bayar) {
+                if ($hanyaMetode === null || $hanyaMetode === $metode) {
+                    $jumlah += self::bayarTagihan($anggota, $tahun, $periode, $bayar, $metode, $tanggal, $userId);
+                }
+            }
+
+            return $jumlah;
+        });
     }
 
     /** Membatalkan semua pembayaran tagihan satu anggota pada satu bulan. */
@@ -475,7 +481,6 @@ class Keuangan
     public static function neraca(TahunBuku $tahun): array
     {
         $sebelum = $tahun->mulai->copy()->subDay();
-        $rentang = [$tahun->mulai->toDateString(), $tahun->selesai->toDateString()];
         $awal = self::ringkasan($sebelum);
 
         $mutasi = [];
@@ -486,7 +491,8 @@ class Keuangan
         }
         $m = fn (string $jenis): int => $mutasi[$jenis] ?? 0;
 
-        $kas = KasLain::whereBetween('tanggal', $rentang)->selectRaw('kategori, SUM(jumlah) as total')
+        // whereDate supaya catatan di hari terakhir tahun buku ikut terhitung di semua basis data.
+        $kas = KasLain::whereDate('tanggal', '>=', $tahun->mulai)->whereDate('tanggal', '<=', $tahun->selesai)->selectRaw('kategori, SUM(jumlah) as total')
             ->groupBy('kategori')->pluck('total', 'kategori');
         $k = fn (string $kategori): int => (int) ($kas[$kategori] ?? 0);
 
@@ -552,6 +558,24 @@ class Keuangan
             'shuBersih' => $shu['bersih'], 'pembagian' => $shu['pembagian'], 'kekayaan' => $kekayaan,
             'inventaris' => $inventaris,
         ];
+    }
+
+    /**
+     * Saldo awal neraca tahun buku berikutnya = saldo akhir neraca tahun buku ini.
+     *
+     * @return array<string, int>
+     */
+    public static function saldoAwalBerikutnya(TahunBuku $tahun): array
+    {
+        $neraca = self::neraca($tahun);
+
+        return array_map(fn (int $nilai) => max(0, $nilai), [
+            'awal_dana_sosial' => $neraca['sumber']['Dana Sosial']['akhir'],
+            'awal_cadangan' => $neraca['sumber']['Cadangan']['akhir'],
+            'awal_modal_warung' => $neraca['posisi']['Modal Warung KGB']['akhir'],
+            'awal_pinjaman_luar' => $neraca['posisi']['Pinjaman di Luar Anggota']['akhir'],
+            'awal_paket_munggahan' => $neraca['posisi']['Pinjaman Paket Munggahan']['akhir'],
+        ]);
     }
 
     /**

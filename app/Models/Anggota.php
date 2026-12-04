@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Anggota extends Model
 {
@@ -33,6 +34,25 @@ class Anggota extends Model
     protected function casts(): array
     {
         return ['tanggal_masuk' => 'date'];
+    }
+
+    /** Membuat anggota baru dengan nomor urut berikutnya (jika tidak diisi) beserta akun masuknya. */
+    public static function daftarkan(array $data): self
+    {
+        $anggota = static::create($data + ['nomor' => static::nomorBerikutnya()]);
+
+        User::create([
+            'name' => $anggota->nama, 'username' => User::namaPenggunaUnik($anggota->nama),
+            'password' => Str::random(40), 'role' => 'anggota', 'anggota_id' => $anggota->id,
+        ]);
+
+        return $anggota;
+    }
+
+    /** Mengunci baris anggota sampai transaksi database selesai, supaya dua pencatatan uang tidak saling mendahului. */
+    public static function kunci(int $id): self
+    {
+        return static::whereKey($id)->lockForUpdate()->firstOrFail();
     }
 
     public function transaksi(): HasMany

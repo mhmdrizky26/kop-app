@@ -76,9 +76,9 @@
         </div>
     @endforeach
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
         {{-- 3. Laba satu tahun, biaya, dan SHU bersih --}}
-        <div class="card">
+        <div class="card overflow-hidden">
             <div class="card-head"><h2 class="card-title">Laba 1 Tahun</h2></div>
             <dl class="space-y-2.5 p-5 text-sm">
                 @foreach ($n['laba'] as $nama => $nilai)
@@ -105,7 +105,7 @@
                 <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Jumlah</dt><dd class="tabular-nums">{{ rupiah(array_sum($n['biaya'])) }}</dd></div>
             </dl>
 
-            <div class="flex items-center justify-between gap-4 rounded-b-2xl bg-blue-600 px-5 py-4 text-white">
+            <div class="flex items-center justify-between gap-4 bg-blue-600 px-5 py-4 text-white">
                 <span class="font-semibold">SHU bersih</span>
                 <span class="text-xl font-semibold tabular-nums">{{ rupiah($n['shuBersih']) }}</span>
             </div>

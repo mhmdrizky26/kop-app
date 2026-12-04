@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Keuangan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AnggotaController extends Controller
@@ -48,12 +47,7 @@ class AnggotaController extends Controller
         $tahun = $this->tahun();
 
         $anggota = DB::transaction(function () use ($data, $request, $tahun) {
-            $anggota = Anggota::create($data + ['nomor' => Anggota::nomorBerikutnya()]);
-
-            User::create([
-                'name' => $anggota->nama, 'username' => User::namaPenggunaUnik($anggota->nama),
-                'password' => Str::random(40), 'role' => 'anggota', 'anggota_id' => $anggota->id,
-            ]);
+            $anggota = Anggota::daftarkan($data);
 
             if ($request->boolean('catat_pokok') && $tahun->simpanan_pokok > 0) {
                 Transaksi::create([

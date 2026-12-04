@@ -4,6 +4,7 @@
     $menu = auth()->user()->isAdmin() ? [
         'Sistem' => [
             ['pengaturan.edit', 'pengaturan.*', 'Pengaturan', 'settings'],
+            ['data-lama.index', 'data-lama.*', 'Data Bulan Lama', 'book'],
             ['akun.index', 'akun.*', 'Akun Pengurus', 'lock'],
         ],
     ] : [
@@ -24,6 +25,11 @@
             ['laporan.neraca', 'laporan.neraca', 'Neraca', 'scale'],
         ],
     ];
+    if (auth()->user()->bisaMengubah()) {
+        $menu['Sistem'] = [
+            ['pengaturan.edit', 'pengaturan.*', 'Pengaturan', 'settings'],
+        ];
+    }
     $tahunAktif = \App\Models\TahunBuku::where('aktif', true)->latest('mulai')->first();
 @endphp
 <!DOCTYPE html>

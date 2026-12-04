@@ -7,6 +7,7 @@ use App\Models\Transaksi;
 use App\Services\Keuangan;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -52,22 +53,26 @@ class TransaksiController extends Controller
             'keterangan' => ['nullable', 'string', 'max:255'],
         ]);
 
-        // Penarikan tidak boleh melebihi saldo simpanan yang ditarik.
-        $kunci = substr($data['jenis'], 6);
-        $saldo = Keuangan::saldoAnggota((int) $data['anggota_id'])[$kunci];
-        if ($data['jumlah'] > $saldo) {
-            throw ValidationException::withMessages([
-                'jumlah' => 'Penarikan melebihi saldo. Saldo simpanan '.$kunci.' saat ini '.rupiah($saldo).'.',
-            ]);
-        }
-        $data['metode'] = null;
+        DB::transaction(function () use ($data, $request) {
+            Anggota::kunci((int) $data['anggota_id']);
 
-        $tanggal = Carbon::parse($data['tanggal']);
-        Transaksi::create($data + [
-            'periode' => $tanggal->copy()->startOfMonth()->toDateString(),
-            'sumber' => 'manual',
-            'user_id' => $request->user()->id,
-        ]);
+            // Penarikan tidak boleh melebihi saldo simpanan yang ditarik.
+            $kunci = substr($data['jenis'], 6);
+            $saldo = Keuangan::saldoAnggota((int) $data['anggota_id'])[$kunci];
+            if ($data['jumlah'] > $saldo) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Penarikan melebihi saldo. Saldo simpanan '.$kunci.' saat ini '.rupiah($saldo).'.',
+                ]);
+            }
+            $data['metode'] = null;
+
+            $tanggal = Carbon::parse($data['tanggal']);
+            Transaksi::create($data + [
+                'periode' => $tanggal->copy()->startOfMonth()->toDateString(),
+                'sumber' => 'manual',
+                'user_id' => $request->user()->id,
+            ]);
+        });
 
         return redirect()->route('transaksi.index')->with('sukses', 'Penarikan sudah dicatat.');
     }

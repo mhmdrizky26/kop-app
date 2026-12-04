@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HeaderKeamanan;
 use App\Http\Middleware\Peran;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,8 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Percayai header X-Forwarded-* dari tunnel/proxy (mis. ngrok) supaya URL memakai https.
-        $middleware->trustProxies(at: '*');
+        $middleware->web(append: [HeaderKeamanan::class]);
+        // Mengganti kata sandi mengeluarkan sesi dan "tetap masuk" di perangkat lain.
+        $middleware->authenticateSessions();
         $middleware->alias(['peran' => Peran::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()?->halamanAwal() ?? 'login'));

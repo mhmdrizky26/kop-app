@@ -9,10 +9,14 @@ use App\Models\Pinjaman;
 use App\Models\TahunBuku;
 use App\Models\Transaksi;
 use App\Models\User;
+use App\Services\ImporData;
 use App\Services\Keuangan;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 class AplikasiTest extends TestCase
@@ -99,8 +103,9 @@ class AplikasiTest extends TestCase
             $this->get($url)->assertOk();
         }
 
-        // Pengaturan dan akun pengurus khusus admin.
-        $this->get('/pengaturan')->assertRedirect('/beranda');
+        // Editor juga mengatur aplikasi; data bulan lama dan akun pengurus khusus admin.
+        $this->get('/pengaturan')->assertOk()->assertDontSee(route('data-lama.index'));
+        $this->get('/data-lama')->assertRedirect('/beranda');
         $this->get('/akun')->assertRedirect('/beranda');
     }
 
@@ -156,6 +161,7 @@ class AplikasiTest extends TestCase
 
         $this->get('/anggota/baru')->assertForbidden();
         $this->get('/pengaturan')->assertRedirect('/beranda');
+        $this->get('/data-lama')->assertRedirect('/beranda');
         $this->get('/akun')->assertRedirect('/beranda');
         $this->post('/tagihan/bayar', ['anggota_id' => $anggota->id, 'otomatis' => 1])->assertForbidden();
         $this->post('/kas', ['tipe' => 'biaya', 'kategori' => 'Konsumsi rapat', 'tanggal' => now()->toDateString(), 'jumlah' => 1000])->assertForbidden();
@@ -534,7 +540,7 @@ class AplikasiTest extends TestCase
         $tahun->update(['nama_ketua' => 'Ketua Uji', 'nama_bendahara' => 'Bendahara Uji']);
 
         foreach (['/laporan/rekap' => 'Rekapitulasi Bulanan', '/laporan/shu' => 'Perhitungan Sisa Hasil Usaha', '/laporan/neraca' => 'Neraca'] as $url => $judul) {
-            $this->get($url.'?format=cetak')->assertOk()->assertSee($judul)->assertSee('Ketua Uji')->assertSee('Badan Pemeriksa');
+            $this->get($url.'?format=cetak')->assertOk()->assertSee($judul)->assertSee('Ketua Uji')->assertSee('Badan Pemeriksa')->assertDontSee('2) ');
 
             $pdf = $this->get($url.'?format=pdf')->assertOk()->assertHeader('content-type', 'application/pdf');
             $this->assertStringStartsWith('%PDF', $pdf->getContent());
@@ -572,5 +578,68 @@ class AplikasiTest extends TestCase
         Keuangan::bayarSisaTagihan($anggota, $tahun, $periode, 'setor');
         $this->assertSame(5000, Keuangan::saldoAnggota($anggota->id)['pokok']);
         $this->assertSame(0, Keuangan::tagihan($anggota->fresh(), $tahun, $periode->copy()->addMonth())['pokok']);
+    }
+
+    public function test_data_bulan_lama_disimpan_sekali_dan_angsuran_mengurangi_pinjaman(): void
+    {
+        $this->actingAs($this->admin());
+        Transaksi::where('sumber', '!=', 'saldo_awal')->delete();
+        $bulan = TahunBuku::aktif()->mulai->format('Y-m');
+        $id = Pinjaman::denganTerbayar()->where('status', 'aktif')->firstOrFail()->anggota_id;
+        $awal = Keuangan::saldoAnggota($id);
+        $isi = ['bulan' => $bulan, 'metode' => 'potong_gaji', 'selesai' => 1, 'baris' => [
+            ['anggota_id' => (string) $id, 'wajib' => 100000, 'angsuran' => 50000],
+        ]];
+
+        $this->post('/data-lama', $isi)->assertSessionHas('sukses');
+        $this->post('/data-lama', $isi)->assertSessionHas('sukses');
+
+        $akhir = Keuangan::saldoAnggota($id);
+        $this->assertSame($awal['wajib'] + 100000, $akhir['wajib']);
+        $this->assertSame($awal['pinjaman'] - 50000, $akhir['pinjaman']);
+    }
+
+    public function test_data_bulan_lama_ditolak_seluruhnya_jika_angsuran_melebihi_pinjaman(): void
+    {
+        $this->actingAs($this->admin());
+        $jumlah = Transaksi::count();
+        $anggota = Anggota::count();
+
+        $this->post('/data-lama', ['bulan' => now()->format('Y-m'), 'metode' => 'setor', 'selesai' => 1, 'baris' => [
+            ['anggota_id' => 'baru', 'nama' => 'Anggota Impor', 'wajib' => 100000, 'angsuran' => 1000],
+        ]])->assertSessionHasErrors('impor');
+
+        $this->assertSame($jumlah, Transaksi::count());
+        $this->assertSame($anggota, Anggota::count());
+    }
+
+    public function test_file_potongan_gaji_dibaca_dan_nama_dicocokkan(): void
+    {
+        $mulai = TahunBuku::aktif()->mulai;
+        $buku = new Spreadsheet;
+        $buku->getActiveSheet()->fromArray([
+            ['POTONGAN KOPERASI'], ['Bulan '.strtoupper($mulai->copy()->locale('id')->monthName).' '.$mulai->year],
+            ['NO', 'NAMA', 'SIMPANAN'], [null, null, 'WAJIB', 'MANASUKA'],
+            [1, 'Sri Wahyuni,S.Pd', 100000, 50000, 0, 0], [null, 'JUMLAH', 100000],
+        ]);
+        $path = tempnam(sys_get_temp_dir(), 'pg').'.xlsx';
+        (new Xlsx($buku))->save($path);
+
+        $isi = ImporData::bacaPotonganGaji($path);
+
+        // Lewat halaman: file dibaca, lalu tampil sebagai isian yang diperiksa dulu.
+        $this->actingAs($this->admin())
+            ->post('/data-lama/potongan', ['file' => new UploadedFile($path, 'potongan.xlsx', null, null, true)])
+            ->assertRedirect(route('data-lama.index', ['bulan' => $mulai->format('Y-m')]));
+        $this->get('/data-lama?bulan='.$mulai->format('Y-m'))->assertOk()->assertSee('Periksa isi file')->assertSee('Sri Wahyuni,S.Pd');
+        unlink($path);
+
+        $this->assertSame($mulai->format('Y-m'), $isi['periode']->format('Y-m'));
+        $this->assertCount(1, $isi['baris']);
+        $this->assertSame(50000, $isi['baris'][0]['manasuka']);
+        $this->assertSame(
+            ['id' => Anggota::where('nomor', 3)->value('id'), 'cocok' => 'persis'],
+            ImporData::cocokkan($isi['baris'][0]['nama'], Anggota::all())
+        );
     }
 }

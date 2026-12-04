@@ -80,15 +80,7 @@ class PengaturanController extends Controller
         $mulai = $lama->selesai->copy()->addDay();
         $selesai = $mulai->copy()->addYear()->subDay();
 
-        // Saldo awal neraca tahun baru = saldo akhir neraca tahun lama.
-        $neraca = Keuangan::neraca($lama);
-        $saldoAwal = [
-            'awal_dana_sosial' => $neraca['sumber']['Dana Sosial']['akhir'],
-            'awal_cadangan' => $neraca['sumber']['Cadangan']['akhir'],
-            'awal_modal_warung' => $neraca['posisi']['Modal Warung KGB']['akhir'],
-            'awal_pinjaman_luar' => $neraca['posisi']['Pinjaman di Luar Anggota']['akhir'],
-            'awal_paket_munggahan' => $neraca['posisi']['Pinjaman Paket Munggahan']['akhir'],
-        ];
+        $saldoAwal = Keuangan::saldoAwalBerikutnya($lama);
 
         DB::transaction(function () use ($lama, $mulai, $selesai, $saldoAwal) {
             TahunBuku::query()->update(['aktif' => false]);
@@ -96,7 +88,7 @@ class PengaturanController extends Controller
             $baru->fill([
                 'nama' => $mulai->year.'/'.$selesai->year,
                 'mulai' => $mulai->toDateString(), 'selesai' => $selesai->toDateString(), 'aktif' => true,
-            ] + array_map(fn ($nilai) => max(0, $nilai), $saldoAwal))->save();
+            ] + $saldoAwal)->save();
         });
 
         return back()->with('sukses', 'Tahun buku baru dibuka. Saldo simpanan dan pinjaman otomatis berlanjut.');

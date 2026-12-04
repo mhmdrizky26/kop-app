@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PinjamanController extends Controller
 {
@@ -117,6 +118,13 @@ class PinjamanController extends Controller
         ];
 
         DB::transaction(function () use ($data, $jasa, $dasar, $pinjaman) {
+            Anggota::kunci($pinjaman->anggota_id);
+            // Sisa dibaca ulang setelah terkunci: pembayaran lain bisa masuk setelah validasi di atas.
+            $sisa = $pinjaman->fresh()->sisa;
+            if ($data['angsuran'] > $sisa) {
+                throw ValidationException::withMessages(['angsuran' => 'Angsuran melebihi sisa pinjaman ('.rupiah($sisa).').']);
+            }
+
             if ($data['angsuran'] > 0) {
                 Transaksi::create($dasar + ['jenis' => 'angsuran', 'jumlah' => $data['angsuran']]);
             }

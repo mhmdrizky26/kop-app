@@ -35,8 +35,7 @@ class TahunBuku extends Model
     public const PENGESAH = [
         'nama_ketua' => 'Ketua',
         'nama_bendahara' => 'Bendahara',
-        'nama_pemeriksa_1' => 'Badan pemeriksa 1',
-        'nama_pemeriksa_2' => 'Badan pemeriksa 2',
+        'nama_pemeriksa_1' => 'Badan pemeriksa',
     ];
 
     protected function casts(): array

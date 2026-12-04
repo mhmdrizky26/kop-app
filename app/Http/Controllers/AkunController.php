@@ -50,6 +50,10 @@ class AkunController extends Controller
         }
 
         $akun->update(['role' => $data['role']] + array_filter(['password' => $data['password'] ?? null]));
+        // Jika admin mengganti kata sandinya sendiri, sesi yang sedang dipakai tetap masuk.
+        if ($akun->is($request->user())) {
+            $request->user()->refresh();
+        }
 
         return back()->with('sukses', "Akun {$akun->name} diperbarui.");
     }

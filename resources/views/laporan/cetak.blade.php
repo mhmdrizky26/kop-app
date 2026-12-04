@@ -26,15 +26,20 @@
         table.data thead { display: table-header-group; }
         table.data tr { page-break-inside: avoid; }
         table.data tfoot td, table.data tr.jumlah td { background: #f2f2f2; font-weight: bold; }
+        /* Tabel berkolom banyak dibuat lebih rapat supaya nama anggota muat satu baris. */
+        table.data.padat { font-size: 7.5pt; }
+        table.data.padat th, table.data.padat td { padding: 2pt 3pt; }
+        /* Tabel panjang setelah bagian lain mulai di halaman baru, supaya judul kolomnya ikut dan berulang. */
+        .halaman-baru { page-break-before: always; }
         /* Kolom angka selebar isinya; sisa lebar untuk kolom teks seperti nama anggota. */
         .no { text-align: center; width: 1%; white-space: nowrap; }
         .kode { width: 1%; white-space: nowrap; }
         .uang, .persen { text-align: right; white-space: nowrap; width: 1%; }
-        .ttd { width: 100%; margin-top: 26px; page-break-inside: avoid; border-collapse: collapse; }
+        .ttd { width: 100%; margin-top: 16px; page-break-inside: avoid; border-collapse: collapse; }
         .ttd td { width: 50%; text-align: center; vertical-align: top; padding: 0 6pt; }
-        .ttd .ruang { height: 52pt; }
+        .ttd .ruang { height: 42pt; }
         .ttd .nama { font-weight: bold; text-decoration: underline; }
-        .dicetak { margin-top: 18px; font-size: 7pt; color: #555; }
+        .dicetak { margin-top: 8px; font-size: 7pt; color: #555; }
         .kaki { position: fixed; bottom: -12mm; left: 0; right: 0; font-size: 7pt; color: #555; }
         .kaki .halaman:after { content: "Halaman " counter(page); }
         .utuh { page-break-inside: avoid; }
@@ -76,11 +81,12 @@
 
         @foreach ($dok['bagian'] as $bagian)
             {{-- Tabel pendek tidak dipotong ke halaman berikutnya; tabel panjang (daftar anggota) boleh berlanjut. --}}
-            <div @class(['utuh' => count($bagian['baris']) <= 15])>
+            @php $panjang = count($bagian['baris']) > 15; @endphp
+            <div @class(['utuh' => ! $panjang, 'halaman-baru' => $panjang && ! $loop->first])>
             @if ($bagian['judul'])
                 <h2>{{ $bagian['judul'] }}</h2>
             @endif
-            <table class="data">
+            <table @class(['data', 'padat' => $dok['orientasi'] === 'portrait' && count($bagian['kolom']) > 6])>
                 <thead>
                     <tr>
                         @foreach ($bagian['kolom'] as [$label, $tipe])
@@ -117,12 +123,9 @@
                 <td class="nama">{{ EksporLaporan::pengesah($tahun, 'nama_ketua') }}</td>
                 <td class="nama">{{ EksporLaporan::pengesah($tahun, 'nama_bendahara') }}</td>
             </tr>
-            <tr><td colspan="2" style="padding-top: 16pt">Mengetahui,<br>Badan Pemeriksa</td></tr>
-            <tr><td class="ruang"></td><td class="ruang"></td></tr>
-            <tr>
-                <td class="nama">1) {{ EksporLaporan::pengesah($tahun, 'nama_pemeriksa_1') }}</td>
-                <td class="nama">2) {{ EksporLaporan::pengesah($tahun, 'nama_pemeriksa_2') }}</td>
-            </tr>
+            <tr><td colspan="2" style="padding-top: 8pt">Mengetahui,<br>Badan Pemeriksa,</td></tr>
+            <tr><td colspan="2" class="ruang"></td></tr>
+            <tr><td colspan="2" class="nama">{{ EksporLaporan::pengesah($tahun, 'nama_pemeriksa_1') }}</td></tr>
         </table>
 
         <p class="dicetak">Dicetak pada {{ now()->translatedFormat('j F Y, H.i') }}</p>

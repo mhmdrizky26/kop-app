@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\TahunBuku;
 use Barryvdh\DomPDF\Facade\Pdf;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -143,6 +144,7 @@ class EksporLaporan
         }
 
         self::tandaTanganExcel($s, $dok['tahun'], $r + 1, $lebar);
+        self::rumusJadiTeks($s);
 
         $s->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4)
             ->setOrientation($dok['orientasi'] === 'landscape' ? PageSetup::ORIENTATION_LANDSCAPE : PageSetup::ORIENTATION_PORTRAIT)
@@ -153,6 +155,17 @@ class EksporLaporan
             $dok['nama_file'].'.xlsx',
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
         );
+    }
+
+    /** Laporan tidak memakai rumus, jadi isian berawalan "=" (misalnya pada nama) disimpan sebagai teks biasa. */
+    private static function rumusJadiTeks(Worksheet $s): void
+    {
+        foreach ($s->getCellCollection()->getCoordinates() as $alamat) {
+            $sel = $s->getCell($alamat);
+            if ($sel->isFormula()) {
+                $sel->setValueExplicit($sel->getValue(), DataType::TYPE_STRING);
+            }
+        }
     }
 
     private static function tandaTanganExcel(Worksheet $s, TahunBuku $tahun, int $r, int $lebar): void
@@ -174,8 +187,7 @@ class EksporLaporan
         $tulis($kiri, $r + 5, self::pengesah($tahun, 'nama_ketua'), true);
         $tulis($kanan, $r + 5, self::pengesah($tahun, 'nama_bendahara'), true);
         $tulis($semua, $r + 7, 'Mengetahui,');
-        $tulis($semua, $r + 8, 'Badan Pemeriksa');
-        $tulis($kiri, $r + 12, '1) '.self::pengesah($tahun, 'nama_pemeriksa_1'), true);
-        $tulis($kanan, $r + 12, '2) '.self::pengesah($tahun, 'nama_pemeriksa_2'), true);
+        $tulis($semua, $r + 8, 'Badan Pemeriksa,');
+        $tulis($semua, $r + 12, self::pengesah($tahun, 'nama_pemeriksa_1'), true);
     }
 }

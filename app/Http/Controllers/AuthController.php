@@ -26,12 +26,13 @@ class AuthController extends Controller
         $data = $request->validate(['nama_pengguna' => ['required', 'string', 'max:100']]);
 
         $user = User::where('role', 'anggota')
+            ->whereRelation('anggota', 'status', 'aktif')
             ->where('username', User::namaPenggunaDariNama($data['nama_pengguna']))
             ->first();
 
         if (! $user) {
             throw ValidationException::withMessages([
-                'nama_pengguna' => 'Nama pengguna tidak ditemukan. Periksa kembali atau tanyakan ke pengurus.',
+                'nama_pengguna' => 'Nama pengguna tidak ditemukan atau keanggotaan tidak aktif. Periksa kembali atau tanyakan ke pengurus.',
             ]);
         }
 

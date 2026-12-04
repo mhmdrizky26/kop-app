@@ -13,11 +13,12 @@ use App\Services\Keuangan;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Data contoh untuk demo. Semua nama dan angka fiktif.
  * Login pengurus: admin / password (akun dan pengaturan), bendahara / password (editor),
- * ketua, pemeriksa1, pemeriksa2 / password (lihat saja).
+ * ketua, pemeriksa / password (lihat saja).
  * Login anggota: nama pengguna dari nama, misalnya rina.kartika.
  */
 class DatabaseSeeder extends Seeder
@@ -32,6 +33,10 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Data contoh (akun berkata sandi "password") tidak boleh dipasang di server. Pakai DataKosongSeeder.');
+        }
+
         mt_srand(2026);
 
         // Tahun buku berjalan April sampai Maret, mengikuti buku koperasi.
@@ -44,7 +49,7 @@ class DatabaseSeeder extends Seeder
             'awal_dana_sosial' => 15_000_000, 'awal_cadangan' => 32_000_000, 'awal_modal_warung' => 108_000_000,
             'awal_pinjaman_luar' => 34_000_000, 'awal_paket_munggahan' => 21_990_000,
             'nama_ketua' => 'Agus Setiawan, S.Pd.', 'nama_bendahara' => 'Rina Kartika, S.Pd.',
-            'nama_pemeriksa_1' => 'Yusuf Hidayat, S.Ag.', 'nama_pemeriksa_2' => 'Lestari Dewi, S.Pd.',
+            'nama_pemeriksa_1' => 'Yusuf Hidayat, S.Ag.',
         ])->fresh(); // fresh() memuat nilai bawaan tarif dari basis data
 
         // Inventaris yang dimiliki sebelum tahun buku ini dimulai, dengan umur pakai untuk penyusutan.
@@ -74,7 +79,7 @@ class DatabaseSeeder extends Seeder
         User::create(['name' => 'Admin', 'username' => 'admin', 'password' => 'password', 'role' => 'admin']);
         $pengurus = User::create(['name' => 'Bendahara', 'username' => 'bendahara', 'password' => 'password', 'role' => 'pengurus']);
         // Akun lihat saja untuk ketua dan badan pemeriksa.
-        foreach (['ketua' => $tahun->nama_ketua, 'pemeriksa1' => $tahun->nama_pemeriksa_1, 'pemeriksa2' => $tahun->nama_pemeriksa_2] as $username => $nama) {
+        foreach (['ketua' => $tahun->nama_ketua, 'pemeriksa' => $tahun->nama_pemeriksa_1] as $username => $nama) {
             User::create(['name' => $nama, 'username' => $username, 'password' => 'password', 'role' => 'pengawas']);
         }
 
