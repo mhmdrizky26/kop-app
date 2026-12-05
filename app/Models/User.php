@@ -6,19 +6,33 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'username', 'password', 'role', 'anggota_id'];
+    protected $fillable = ['name', 'username', 'password', 'sandi_awal', 'role', 'anggota_id'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'sandi_awal', 'remember_token'];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed'];
+        return ['password' => 'hashed', 'sandi_awal' => 'encrypted'];
+    }
+
+    /**
+     * sandi_awal adalah kata sandi yang diberikan admin, disimpan terenkripsi supaya bisa diekspor.
+     * Begitu kata sandi diganti lewat jalan lain (profil sendiri, perintah admin:buat), salinannya dibuang.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->isDirty('password') && $user->sandi_awal !== null && ! Hash::check($user->sandi_awal, $user->password)) {
+                $user->sandi_awal = null;
+            }
+        });
     }
 
     public function anggota(): BelongsTo

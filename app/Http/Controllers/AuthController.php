@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\ModeAnggota;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,8 +26,7 @@ class AuthController extends Controller
     {
         $data = $request->validate(['nama_pengguna' => ['required', 'string', 'max:100']]);
 
-        $user = User::where('role', 'anggota')
-            ->whereRelation('anggota', 'status', 'aktif')
+        $user = User::whereRelation('anggota', 'status', 'aktif')
             ->where('username', User::namaPenggunaDariNama($data['nama_pengguna']))
             ->first();
 
@@ -36,8 +36,10 @@ class AuthController extends Controller
             ]);
         }
 
-        Auth::login($user, $request->boolean('ingat'));
+        // "Tetap masuk" tidak diberikan ke akun pengurus: cookie-nya akan memulihkan hak pengurus tanpa kata sandi.
+        Auth::login($user, $user->role === 'anggota' && $request->boolean('ingat'));
         $request->session()->regenerate();
+        $request->session()->put(ModeAnggota::SESI, true);
 
         return redirect()->route('portal');
     }

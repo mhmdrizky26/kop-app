@@ -4,6 +4,7 @@
 @section('keterangan', 'Klik nama anggota untuk membuka buku tabungannya.')
 
 @section('aksi')
+    <a href="{{ route('anggota.ekspor', request()->only('status', 'cari')) }}" class="btn btn-ghost">Export Excel</a>
     @can('ubah-data')
         <a href="{{ route('anggota.create') }}" class="btn btn-primary"><x-icon name="plus" class="size-4" /> Anggota baru</a>
     @endcan

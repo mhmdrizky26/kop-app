@@ -76,11 +76,11 @@ class DatabaseSeeder extends Seeder
             'tanggal_dihapus' => $mulai->copy()->addMonths(2)->day(10)->toDateString(),
         ]);
 
-        User::create(['name' => 'Admin', 'username' => 'admin', 'password' => 'password', 'role' => 'admin']);
-        $pengurus = User::create(['name' => 'Bendahara', 'username' => 'bendahara', 'password' => 'password', 'role' => 'pengurus']);
+        User::create(['name' => 'Admin', 'username' => 'admin', 'password' => 'password', 'sandi_awal' => 'password', 'role' => 'admin']);
+        $pengurus = User::create(['name' => 'Bendahara', 'username' => 'bendahara', 'password' => 'password', 'sandi_awal' => 'password', 'role' => 'pengurus']);
         // Akun lihat saja untuk ketua dan badan pemeriksa.
         foreach (['ketua' => $tahun->nama_ketua, 'pemeriksa' => $tahun->nama_pemeriksa_1] as $username => $nama) {
-            User::create(['name' => $nama, 'username' => $username, 'password' => 'password', 'role' => 'pengawas']);
+            User::create(['name' => $nama, 'username' => $username, 'password' => 'password', 'sandi_awal' => 'password', 'role' => 'pengawas']);
         }
 
         $awal = $mulai->copy()->subDay();

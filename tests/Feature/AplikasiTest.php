@@ -14,6 +14,7 @@ use App\Services\Keuangan;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -191,6 +192,88 @@ class AplikasiTest extends TestCase
 
         // Akun anggota tidak bisa diubah lewat halaman ini.
         $this->put('/akun/'.$this->akunAnggota(1)->id, ['role' => 'pengurus'])->assertNotFound();
+    }
+
+    public function test_export_anggota_berisi_nama_dan_nama_pengguna(): void
+    {
+        $this->actingAs($this->pengurus());
+
+        $sel = $this->selExcel($this->get('/anggota/ekspor')->assertOk()->streamedContent());
+
+        $this->assertContains(Anggota::where('nomor', 3)->value('nama'), $sel);
+        $this->assertContains($this->akunAnggota(3)->username, $sel);
+    }
+
+    public function test_export_akun_pengurus_berisi_sandi_awal_tanpa_mengubahnya_dan_khusus_admin(): void
+    {
+        $this->actingAs($this->pengurus())->get('/akun/ekspor')->assertRedirect('/beranda');
+        // Sesi pengurus dibuang dulu, karena sidik kata sandinya tidak cocok dengan akun admin.
+        $this->flushSession();
+        $hashLama = $this->pengurus()->password;
+
+        $sel = $this->selExcel($this->actingAs($this->admin())->get('/akun/ekspor')->assertOk()->streamedContent());
+
+        $this->assertSame('password', $sel[array_search('bendahara', $sel, true) + 1]);
+        $this->assertSame($hashLama, $this->pengurus()->password);
+    }
+
+    public function test_sandi_awal_dibuang_saat_pemilik_mengganti_kata_sandinya(): void
+    {
+        $bendahara = $this->pengurus();
+
+        $this->actingAs($bendahara)->put('/profil', [
+            'name' => $bendahara->name, 'username' => $bendahara->username,
+            'password_lama' => 'password', 'password' => 'sandi-pribadi-1', 'password_confirmation' => 'sandi-pribadi-1',
+        ])->assertSessionHas('sukses');
+
+        $this->assertNull($bendahara->fresh()->sandi_awal);
+    }
+
+    public function test_satu_akun_untuk_pengurus_sekaligus_anggota(): void
+    {
+        $akun = $this->akunAnggota(3);
+        $jumlah = User::count();
+
+        $this->actingAs($this->admin())->post('/akun', ['anggota_id' => $akun->anggota_id, 'password' => 'rahasia123', 'role' => 'pengurus'])
+            ->assertSessionHas('sukses');
+        $this->assertSame($jumlah, User::count());
+        $this->post('/logout');
+
+        // Tanpa kata sandi: hanya halaman anggota, tanpa "tetap masuk", dan peran di database tidak berubah.
+        $this->post('/login', ['nama_pengguna' => $akun->username, 'ingat' => '1'])
+            ->assertRedirect('/saya')->assertCookieMissing(Auth::guard()->getRecallerName());
+        $this->get('/saya')->assertOk();
+        $this->get('/beranda')->assertRedirect('/saya');
+        $this->get('/anggota/ekspor')->assertRedirect('/saya');
+        $this->post('/kas', [])->assertRedirect('/saya');
+        $this->post('/logout');
+        $this->assertSame('pengurus', $akun->fresh()->role);
+
+        // Dengan kata sandi: halaman pengurus.
+        $this->post('/login/pengurus', ['username' => $akun->username, 'password' => 'rahasia123'])->assertRedirect('/beranda');
+        $this->get('/beranda')->assertOk();
+    }
+
+    public function test_mencabut_hak_pengurus_tidak_menghapus_akun_anggota(): void
+    {
+        $akun = $this->akunAnggota(3);
+        $this->actingAs($this->admin())->post('/akun', ['anggota_id' => $akun->anggota_id, 'password' => 'rahasia123', 'role' => 'pengawas']);
+
+        $this->delete('/akun/'.$akun->id)->assertSessionHas('sukses');
+
+        $this->assertSame('anggota', $akun->fresh()->role);
+        $this->assertNull($akun->fresh()->sandi_awal);
+    }
+
+    /** @return list<mixed> semua sel lembar pertama, berurutan per baris */
+    private function selExcel(string $isi): array
+    {
+        $file = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($file, $isi);
+        $sel = array_merge(...IOFactory::load($file)->getActiveSheet()->toArray());
+        unlink($file);
+
+        return $sel;
     }
 
     public function test_pengurus_mengubah_profil_sendiri(): void

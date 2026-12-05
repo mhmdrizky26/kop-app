@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Anggota;
 use App\Models\Transaksi;
 use App\Models\User;
+use App\Services\DokumenLaporan;
+use App\Services\EksporLaporan;
 use App\Services\Keuangan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -14,19 +17,35 @@ class AnggotaController extends Controller
 {
     public function index(Request $request)
     {
-        $status = in_array($request->status, ['aktif', 'keluar', 'semua']) ? $request->status : 'aktif';
+        return view('anggota.index', [
+            'anggota' => $this->daftar($request)->get(),
+            'saldo' => Keuangan::saldo(),
+            'status' => $this->status($request),
+        ]);
+    }
 
-        $anggota = Anggota::query()
+    /** File Excel berisi nama dan nama pengguna anggota, mengikuti filter yang sedang tampil. */
+    public function ekspor(Request $request)
+    {
+        $baris = $this->daftar($request)->with('user')->get()->map(fn (Anggota $a): array => [$a->nama, $a->user?->username])->all();
+
+        return EksporLaporan::kirim(DokumenLaporan::daftarAnggota($baris, $this->tahun()), 'xlsx');
+    }
+
+    private function status(Request $request): string
+    {
+        return in_array($request->status, ['aktif', 'keluar', 'semua']) ? $request->status : 'aktif';
+    }
+
+    private function daftar(Request $request): Builder
+    {
+        $status = $this->status($request);
+
+        return Anggota::query()
             ->when($status !== 'semua', fn ($q) => $q->where('status', $status))
             ->when($request->filled('cari'), fn ($q) => $q->where(fn ($w) => $w
                 ->where('nama', 'like', '%'.$request->cari.'%')->orWhere('nomor', Anggota::nomorDariKode($request->cari))))
-            ->orderBy('nomor')->get();
-
-        return view('anggota.index', [
-            'anggota' => $anggota,
-            'saldo' => Keuangan::saldo(),
-            'status' => $status,
-        ]);
+            ->orderBy('nomor');
     }
 
     public function create()

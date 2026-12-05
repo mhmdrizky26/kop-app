@@ -71,6 +71,7 @@ Route::middleware(['auth', 'peran:pengurus'])->group(function () {
     Route::get('/pinjaman', [PinjamanController::class, 'index'])->name('pinjaman.index');
     Route::get('/pinjaman/{pinjaman}', [PinjamanController::class, 'show'])->name('pinjaman.show');
     Route::get('/anggota', [AnggotaController::class, 'index'])->name('anggota.index');
+    Route::get('/anggota/ekspor', [AnggotaController::class, 'ekspor'])->name('anggota.ekspor');
     Route::get('/anggota/{anggota}', [AnggotaController::class, 'show'])->name('anggota.show');
     Route::get('/kas', [KasController::class, 'index'])->name('kas.index');
     Route::get('/inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
@@ -97,6 +98,7 @@ Route::middleware(['auth', 'peran:admin'])->group(function () {
 
     Route::get('/akun', [AkunController::class, 'index'])->name('akun.index');
     Route::post('/akun', [AkunController::class, 'store'])->name('akun.store');
+    Route::get('/akun/ekspor', [AkunController::class, 'ekspor'])->name('akun.ekspor');
     Route::put('/akun/{akun}', [AkunController::class, 'update'])->name('akun.update');
     Route::delete('/akun/{akun}', [AkunController::class, 'destroy'])->name('akun.destroy');
 });

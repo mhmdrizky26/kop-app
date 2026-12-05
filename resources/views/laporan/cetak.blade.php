@@ -9,6 +9,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $dok['judul'] }} · {{ config('koperasi.nama') }}</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <style>
         @page { size: A4 {{ $dok['orientasi'] }}; margin: 16mm 14mm 18mm 14mm; }
         * { box-sizing: border-box; }

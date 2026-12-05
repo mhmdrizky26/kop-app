@@ -47,6 +47,39 @@ class DokumenLaporan
         ];
     }
 
+    /** @param  array<int, array{0: string, 1: ?string}>  $anggota  nama, nama pengguna */
+    public static function daftarAnggota(array $anggota, TahunBuku $tahun): array
+    {
+        $kolom = [['No', 'no'], ['Nama Anggota', 'teks'], ['Nama Pengguna', 'teks']];
+
+        return self::daftar('Daftar Anggota', 'daftar-anggota', $kolom, self::bernomor($anggota), $tahun);
+    }
+
+    private static function bernomor(array $baris): array
+    {
+        return array_map(fn (array $b, int $i): array => [$i + 1, ...$b], $baris, array_keys($baris));
+    }
+
+    /** @param  array<int, array{0: string, 1: string, 2: string, 3: string}>  $akun  nama, nama pengguna, kata sandi, peran */
+    public static function akunPengurus(array $akun, TahunBuku $tahun): array
+    {
+        $kolom = [['No', 'no'], ['Nama', 'teks'], ['Nama Pengguna', 'teks'], ['Kata Sandi Awal', 'teks'], ['Peran', 'teks']];
+
+        return self::daftar('Daftar Akun Pengurus', 'akun-pengurus', $kolom, self::bernomor($akun), $tahun);
+    }
+
+    private static function daftar(string $judul, string $namaFile, array $kolom, array $baris, TahunBuku $tahun): array
+    {
+        return [
+            'judul' => $judul,
+            'periode' => 'Per '.today()->translatedFormat('j F Y'),
+            'orientasi' => 'portrait',
+            'nama_file' => $namaFile.'-'.today()->toDateString(),
+            'tahun' => $tahun,
+            'bagian' => [['judul' => null, 'kolom' => $kolom, 'baris' => $baris, 'jumlah' => []]],
+        ];
+    }
+
     public static function shu(TahunBuku $tahun): array
     {
         $shu = Keuangan::shu($tahun);
