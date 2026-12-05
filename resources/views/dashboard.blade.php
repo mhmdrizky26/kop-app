@@ -75,7 +75,7 @@
         </div>
     </div>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div class="card">
             <div class="card-head">
                 <h2 class="card-title">Belum bayar bulan ini</h2>

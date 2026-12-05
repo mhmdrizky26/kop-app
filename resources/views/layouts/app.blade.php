@@ -51,8 +51,8 @@
             <a href="{{ route(auth()->user()->halamanAwal()) }}" class="flex min-w-0 flex-1 items-center gap-3 px-5">
                 <x-logo />
                 <span class="min-w-0 leading-tight">
-                    <span class="block truncate text-sm font-semibold text-slate-900">{{ config('app.name') }}</span>
-                    <span class="block truncate text-xs text-slate-500">Tahun buku {{ $tahunAktif?->nama }}</span>
+                    <span class="block truncate text-sm font-semibold text-slate-900">{{ \App\Models\Anggota::AWALAN_ID }}</span>
+                    <span class="block truncate text-xs text-slate-500">{{ $tahunAktif?->nama }}</span>
                 </span>
             </a>
             <button type="button" class="flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden" @click="menu = false" aria-label="Tutup menu">
@@ -100,15 +100,21 @@
     @include('partials.profil')
 
     <div class="min-w-0 lg:pl-64 print:pl-0">
-        <header class="z-20 border-b border-slate-200 bg-white/85 backdrop-blur lg:sticky lg:top-0">
-            <div class="mx-auto flex min-h-16 max-w-400 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
-                <button type="button" class="flex size-9 shrink-0 items-center justify-center self-start rounded-lg border border-slate-200 text-slate-600 sm:self-center lg:hidden" @click="menu = true" aria-label="Buka menu">
-                    <x-icon name="menu" class="size-4" />
-                </button>
-                <div class="min-w-0 flex-1">
+        {{-- Di HP yang menempel di atas tombol menu dan judul halaman; tombol aksi ikut tergulung --}}
+        <div class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:hidden print:hidden">
+            <button type="button" class="-ml-1 flex size-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100" @click="menu = true" aria-label="Buka menu">
+                <x-icon name="menu" class="size-6" />
+            </button>
+            {{-- Pembaca layar memakai h1 di bawah, jadi salinan ini disembunyikan darinya --}}
+            <p class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900" aria-hidden="true">@yield('judul', 'Beranda')</p>
+        </div>
+
+        <header class="z-20 border-slate-200 lg:sticky lg:top-0 lg:border-b lg:bg-white/85 lg:backdrop-blur">
+            <div class="mx-auto flex max-w-400 flex-wrap items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:min-h-16 lg:px-8 lg:py-3 @hasSection('aksi') max-lg:pt-5 @endif">
+                <div class="min-w-0 flex-1 max-lg:sr-only">
                     <h1 class="text-lg leading-snug font-semibold break-words text-slate-900 sm:truncate">@yield('judul', 'Beranda')</h1>
                     @hasSection('keterangan')
-                        <p class="text-sm text-slate-500 sm:truncate">@yield('keterangan')</p>
+                        <p class="hidden text-sm text-slate-500 lg:block lg:truncate">@yield('keterangan')</p>
                     @endif
                 </div>
                 @hasSection('aksi')

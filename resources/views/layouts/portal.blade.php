@@ -8,7 +8,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 font-sans text-slate-800 antialiased">
-    <header class="border-b border-slate-200 bg-white">
+    <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur print:static">
         <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('portal') }}" class="flex min-w-0 flex-1 items-center gap-3">
                 <x-logo />

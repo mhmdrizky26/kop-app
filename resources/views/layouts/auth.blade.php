@@ -19,33 +19,29 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-50 font-sans text-slate-800 antialiased">
-    <div class="grid min-h-screen lg:grid-cols-2">
-        {{-- Sisi kiri: pengenal aplikasi --}}
-        <div class="relative hidden overflow-hidden bg-blue-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-            <div class="absolute -top-24 -right-24 size-96 rounded-full bg-white/10"></div>
-            <div class="absolute -bottom-32 -left-16 size-80 rounded-full bg-white/5"></div>
+    <div class="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
+        {{-- Pengenal aplikasi: sisi kiri di layar lebar, kepala halaman di HP --}}
+        <div class="relative overflow-hidden bg-linear-to-br from-blue-500 to-blue-700 px-6 pt-8 pb-16 text-white lg:flex lg:flex-col lg:justify-between lg:bg-blue-600 lg:bg-none lg:p-12">
+            <div class="absolute -top-24 -right-24 size-64 rounded-full bg-white/10 lg:size-96"></div>
+            <div class="absolute -bottom-32 -left-16 size-56 rounded-full bg-white/5 lg:size-80"></div>
+            <x-logo terang class="absolute right-5 -bottom-6 size-36 rotate-6 opacity-15 shadow-none lg:hidden" />
             <div class="relative flex items-center gap-3">
                 <x-logo terang class="size-10" />
                 <span class="text-base font-semibold">{{ config('app.name') }}</span>
             </div>
-            <div class="relative">
+            <div class="relative mt-8 lg:mt-0">
                 <p class="text-xs font-semibold tracking-[0.2em] text-blue-100 uppercase">Koperasi simpan pinjam</p>
-                <h1 class="mt-4 text-7xl leading-[0.9] font-black tracking-tighter xl:text-8xl">Setiap rupiah,<br>tercatat.</h1>
+                <p class="mt-3 text-4xl leading-[0.95] font-black tracking-tighter lg:mt-4 lg:text-7xl lg:leading-[0.9] xl:text-8xl">Setiap rupiah,<br>tercatat.</p>
             </div>
-            <div class="relative flex items-center justify-between gap-4 border-t border-white/15 pt-6 text-sm text-blue-100">
+            <div class="relative hidden items-center justify-between gap-4 border-t border-white/15 pt-6 text-sm text-blue-100 lg:flex">
                 <span class="flex items-center gap-2"><x-icon name="lock" class="size-4" /> Setiap anggota hanya melihat datanya sendiri</span>
                 <span class="text-blue-200">© {{ now()->year }}</span>
             </div>
         </div>
 
         {{-- Sisi kanan: form masuk --}}
-        <div class="flex items-center justify-center px-4 py-10 sm:px-8">
+        <div class="relative -mt-8 flex flex-1 items-start justify-center rounded-t-3xl bg-white px-6 pt-8 pb-10 shadow-[0_-8px_24px_rgb(15_23_42/0.12)] sm:px-8 lg:mt-0 lg:items-center lg:rounded-none lg:bg-transparent lg:py-10 lg:shadow-none">
             <div class="w-full max-w-sm">
-                <div class="mb-8 flex items-center gap-3 lg:hidden">
-                    <x-logo class="size-10" />
-                    <span class="text-base font-semibold text-slate-900">{{ config('app.name') }}</span>
-                </div>
-
                 {{-- Pilihan jenis akun --}}
                 <nav class="mb-8 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm font-medium" aria-label="Jenis akun">
                     <a href="{{ route('login') }}" @class([

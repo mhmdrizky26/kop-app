@@ -16,11 +16,11 @@
                     <div class="flex flex-wrap items-center gap-3 px-5 py-3">
                         <span class="avatar">{{ mb_strtoupper(mb_substr($a->name, 0, 1)) }}</span>
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium text-slate-900">{{ $a->name }} @if ($a->is(auth()->user())) <span class="text-xs font-normal text-slate-400">(Anda)</span> @endif @if ($a->anggota_id) <span class="text-xs font-normal text-slate-400">· juga anggota</span> @endif</p>
+                            <p class="text-sm font-medium break-words text-slate-900 sm:truncate">{{ $a->name }} @if ($a->is(auth()->user())) <span class="text-xs font-normal text-slate-400">(Anda)</span> @endif @if ($a->anggota_id) <span class="text-xs font-normal text-slate-400">· juga anggota</span> @endif</p>
                             <p class="text-xs text-slate-500">Nama pengguna: <span class="font-mono">{{ $a->username }}</span></p>
                         </div>
                         <span @class(['badge', 'badge-amber' => $a->isAdmin(), 'badge-blue' => $a->bisaMengubah(), 'badge-slate' => $a->role === 'pengawas'])>{{ $a->label_peran }}</span>
-                        <button type="button" class="btn btn-sm btn-ghost" @click="buka = buka === {{ $a->id }} ? null : {{ $a->id }}"><x-icon name="edit" class="size-3.5" /> Ubah</button>
+                        <button type="button" class="btn btn-sm btn-ghost" @click="buka = buka === {{ $a->id }} ? null : {{ $a->id }}"><x-icon name="edit" class="size-3.5" /> <span class="sr-only sm:not-sr-only">Ubah</span></button>
                     </div>
 
                     <div x-show="buka === {{ $a->id }}" x-cloak class="border-t border-slate-100 bg-slate-50 px-5 py-4">
