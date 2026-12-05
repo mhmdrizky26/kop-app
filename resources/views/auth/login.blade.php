@@ -4,7 +4,7 @@
 
 @section('isi')
     <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Masuk anggota</h2>
-    <p class="mt-1.5 text-sm text-slate-500">Masukkan nama pengguna Anda, yaitu nama Anda dengan titik.</p>
+    <p class="mt-1.5 text-sm text-slate-500">Masukkan nama pengguna Anda, yaitu dua nama awal Anda dipisah titik.</p>
 
     <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
         @csrf

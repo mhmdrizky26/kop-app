@@ -90,10 +90,21 @@ class User extends Authenticatable
         return (string) Str::of(Str::before($nama, ','))->ascii()->lower()->replaceMatches('/[^a-z0-9]+/', '.')->trim('.');
     }
 
+    /** Nama pengguna bawaan: dua kata pertama dari nama, tanpa gelar di depan. "Drs. Dede Nur Effendi" menjadi "dede.nur". */
+    public static function namaPenggunaSingkat(string $nama): string
+    {
+        $kata = preg_split('/[\s.]+/', Str::before($nama, ','), flags: PREG_SPLIT_NO_EMPTY);
+        while (count($kata) > 1 && in_array(mb_strtolower($kata[0]), ['h', 'hj', 'dr', 'dra', 'drs', 'ir'], true)) {
+            array_shift($kata);
+        }
+
+        return static::namaPenggunaDariNama(implode(' ', array_slice($kata, 0, 2)));
+    }
+
     /** Nama pengguna yang belum dipakai akun lain: muhamad.rizky, lalu muhamad.rizky2, muhamad.rizky3, dan seterusnya. */
     public static function namaPenggunaUnik(string $nama, ?int $kecualiId = null): string
     {
-        $dasar = static::namaPenggunaDariNama($nama) ?: 'anggota';
+        $dasar = static::namaPenggunaSingkat($nama) ?: 'anggota';
         $calon = $dasar;
         for ($urutan = 2; static::where('username', $calon)->when($kecualiId, fn ($q) => $q->whereKeyNot($kecualiId))->exists(); $urutan++) {
             $calon = $dasar.$urutan;

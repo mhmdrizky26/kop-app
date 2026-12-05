@@ -26,9 +26,14 @@ class AuthController extends Controller
     {
         $data = $request->validate(['nama_pengguna' => ['required', 'string', 'max:100']]);
 
-        $user = User::whereRelation('anggota', 'status', 'aktif')
-            ->where('username', User::namaPenggunaDariNama($data['nama_pengguna']))
-            ->first();
+        $ketikan = User::namaPenggunaDariNama($data['nama_pengguna']);
+        $aktif = User::whereRelation('anggota', 'status', 'aktif');
+        $user = (clone $aktif)->where('username', $ketikan)->first();
+        if (! $user) {
+            // Nama lengkap juga diterima, asalkan hanya cocok dengan satu orang.
+            $cocok = $aktif->with('anggota')->get()->filter(fn (User $u): bool => User::namaPenggunaDariNama($u->anggota->nama) === $ketikan);
+            $user = $cocok->count() === 1 ? $cocok->first() : null;
+        }
 
         if (! $user) {
             throw ValidationException::withMessages([

@@ -23,7 +23,7 @@
                         <label for="nama" class="label">Nama lengkap</label>
                         <input id="nama" name="nama" value="{{ old('nama', $anggota->nama) }}" class="input" maxlength="100" required>
                         <p class="hint">
-                            Nama pengguna untuk masuk dibuat otomatis dari nama ini, misalnya "Muhamad Rizky, S.Pd." menjadi muhamad.rizky.
+                            Nama pengguna untuk masuk dibuat otomatis dari dua nama awal, misalnya "Muhamad Rizky Pratama, S.Pd." menjadi muhamad.rizky.
                             @unless ($baru) Sekarang: <span class="font-mono text-slate-700">{{ $anggota->user?->username }}</span>. @endunless
                         </p>
                         @error('nama') <p class="galat">{{ $message }}</p> @enderror

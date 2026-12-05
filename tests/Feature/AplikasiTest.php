@@ -194,6 +194,23 @@ class AplikasiTest extends TestCase
         $this->put('/akun/'.$this->akunAnggota(1)->id, ['role' => 'pengurus'])->assertNotFound();
     }
 
+    public function test_nama_pengguna_hanya_dua_nama_awal_tanpa_gelar(): void
+    {
+        $this->assertSame('dita.dwi', User::namaPenggunaUnik('Dita Dwi Pusparini, S.Pd'));
+        $this->assertSame('imas.mashuroh', User::namaPenggunaUnik('Hj.Imas Mashuroh, S.Pd'));
+        $this->assertSame('toif', User::namaPenggunaUnik('Toif'));
+        $this->assertSame('sri.wahyuni2', User::namaPenggunaUnik('Sri Wahyuni Lestari'));
+    }
+
+    public function test_anggota_masih_bisa_masuk_dengan_nama_lengkap(): void
+    {
+        $anggota = Anggota::daftarkan(['nama' => 'Dita Dwi Pusparini, S.Pd', 'tanggal_masuk' => today(), 'status' => 'aktif']);
+
+        $this->post('/login', ['nama_pengguna' => 'Dita Dwi Pusparini'])->assertRedirect('/saya');
+
+        $this->assertAuthenticatedAs($anggota->user);
+    }
+
     public function test_export_anggota_berisi_nama_dan_nama_pengguna(): void
     {
         $this->actingAs($this->pengurus());
