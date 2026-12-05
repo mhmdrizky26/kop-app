@@ -4,6 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('judul', 'Masuk') · {{ config('app.name') }}</title>
+    {{-- Pratinjau saat alamat aplikasi dibagikan (WhatsApp dan lainnya). Tautan halaman mana pun berakhir di halaman masuk. --}}
+    @php $deskripsi = 'Aplikasi '.config('koperasi.nama').': anggota melihat buku tabungan, simpanan, dan pinjaman; pengurus mencatat tagihan dan laporan.'; @endphp
+    <meta name="description" content="{{ $deskripsi }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:title" content="{{ config('app.name') }}">
+    <meta property="og:description" content="{{ $deskripsi }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ asset('og-image.png') }}">
+    <meta property="og:image:width" content="256">
+    <meta property="og:image:height" content="256">
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
