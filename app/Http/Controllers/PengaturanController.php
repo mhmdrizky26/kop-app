@@ -7,7 +7,6 @@ use App\Models\TahunBuku;
 use App\Services\Keuangan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PengaturanController extends Controller
@@ -27,9 +26,6 @@ class PengaturanController extends Controller
             'nama' => ['required', 'string', 'max:50'],
             'simpanan_pokok' => ['required', 'integer', 'min:0'],
             'simpanan_wajib' => ['required', 'integer', 'min:0'],
-            'jasa_persen' => ['required', 'numeric', 'between:0,100'],
-            'jasa_metode' => ['required', Rule::in(['tetap', 'menurun'])],
-            'provisi_persen' => ['required', 'numeric', 'between:0,100'],
         ];
         foreach (array_keys(TahunBuku::POS_SHU) as $kolom) {
             $aturan[$kolom] = ['required', 'numeric', 'between:0,100'];
@@ -57,7 +53,7 @@ class PengaturanController extends Controller
 
         $this->tahun()->update($data);
 
-        return back()->with('sukses', 'Pengaturan disimpan. Pinjaman yang sudah berjalan tetap memakai tarif lamanya.');
+        return back()->with('sukses', 'Pengaturan disimpan.');
     }
 
     /** Nama aplikasi, nama koperasi, alamat, dan kota; dulu diisi di file .env. Kosong berarti memakai nilai bawaan. */

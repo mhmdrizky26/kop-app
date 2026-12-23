@@ -17,10 +17,11 @@
                 <div class="card-head"><h2 class="card-title">Catatan tahun buku {{ $tahun->nama }}</h2></div>
                 <div class="overflow-x-auto">
                     <table class="tbl tbl-stack">
-                        <thead><tr><th>Tanggal</th><th>Kategori</th><th>Jenis</th><th class="num">Jumlah</th><th></th></tr></thead>
+                        <thead><tr><th class="no">No</th><th>Tanggal</th><th>Kategori</th><th>Jenis</th><th class="num">Jumlah</th><th></th></tr></thead>
                         <tbody>
                             @forelse ($kas as $k)
                                 <tr>
+                                    <td class="no">{{ $loop->iteration }}</td>
                                     <td class="whitespace-nowrap text-slate-500">{{ $k->tanggal->translatedFormat('j M Y') }}</td>
                                     <td data-label="Kategori">
                                         <span class="min-w-0">
@@ -43,7 +44,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="py-12 text-center text-slate-500">Belum ada catatan kas pada tahun buku ini.</td></tr>
+                                <tr><td colspan="6" class="py-12 text-center text-slate-500">Belum ada catatan kas pada tahun buku ini.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

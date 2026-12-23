@@ -338,13 +338,14 @@ class AplikasiTest extends TestCase
         $this->post('/tagihan/bayar', [
             'anggota_id' => $anggota->id, 'bulan' => $bulan, 'metode' => 'setor',
             'wajib' => $tagihan['wajib'], 'manasuka' => $tagihan['manasuka'],
-            'angsuran' => [$pinjamanId => $tagihan['pinjaman'][$pinjamanId]['angsuran']],
-            'jasa' => [$pinjamanId => $tagihan['pinjaman'][$pinjamanId]['jasa']],
+            'angsuran' => [$pinjamanId => 250_000],
+            'jasa' => [$pinjamanId => 30_000],
         ])->assertSessionHas('sukses');
 
         $sesudah = Keuangan::saldoAnggota($anggota->id);
         $this->assertSame($sebelum['wajib'] + $tagihan['wajib'], $sesudah['wajib']);
-        $this->assertSame($sebelum['pinjaman'] - $tagihan['pinjaman'][$pinjamanId]['angsuran'], $sesudah['pinjaman']);
+        $this->assertSame($sebelum['pinjaman'] - 250_000, $sesudah['pinjaman']);
+        $this->assertSame(30_000, Keuangan::pembayaran($periode, $anggota->id)->first()['pinjaman'][$pinjamanId]['jasa']);
 
         // Bayar dua kali pada bulan yang sama ditolak.
         $this->post('/tagihan/bayar', ['anggota_id' => $anggota->id, 'bulan' => $bulan, 'metode' => 'setor', 'wajib' => 100000])
@@ -419,21 +420,19 @@ class AplikasiTest extends TestCase
         $this->post('/transaksi', ['jenis' => 'simpanan_manasuka', 'jumlah' => 50000] + $data)->assertSessionHasErrors('jenis');
     }
 
-    public function test_pinjaman_baru_memakai_tarif_pengaturan_dan_bisa_dilunasi(): void
+    public function test_pinjaman_baru_dengan_provisi_manual_dan_bisa_dilunasi(): void
     {
         $this->actingAs($this->pengurus());
         $anggota = Anggota::where('nomor', 24)->first();
 
         $this->post('/pinjaman', [
-            'anggota_id' => $anggota->id, 'pokok' => 10_000_000, 'tenor' => 12, 'tanggal' => now()->toDateString(),
-            'jasa_persen' => 1, 'jasa_metode' => 'menurun', 'provisi_persen' => 0.5,
+            'anggota_id' => $anggota->id, 'pokok' => 10_000_000, 'tanggal' => now()->toDateString(),
+            'provisi' => 75_000,
         ])->assertRedirect();
 
         $pinjaman = Pinjaman::where('anggota_id', $anggota->id)->latest('id')->first();
-        $this->assertSame(834_000, (int) $pinjaman->angsuran_pokok);
-        $this->assertSame(50_000, (int) $pinjaman->provisi);
-        $this->assertSame(100_000, $pinjaman->tagihan_jasa);
-        $this->assertSame(50_000, (int) Transaksi::where('pinjaman_id', $pinjaman->id)->where('jenis', 'provisi')->sum('jumlah'));
+        $this->assertSame(75_000, (int) $pinjaman->provisi);
+        $this->assertSame(75_000, (int) Transaksi::where('pinjaman_id', $pinjaman->id)->where('jenis', 'provisi')->sum('jumlah'));
 
         $this->post("/pinjaman/{$pinjaman->id}/bayar", ['angsuran' => 10_000_001, 'tanggal' => now()->toDateString(), 'metode' => 'setor'])
             ->assertSessionHasErrors('angsuran');
@@ -441,6 +440,38 @@ class AplikasiTest extends TestCase
             ->assertSessionHas('sukses');
 
         $this->assertSame('lunas', $pinjaman->fresh()->status);
+    }
+
+    public function test_pinjam_lagi_saat_masih_ada_sisa_digabung_ke_pinjaman_berjalan(): void
+    {
+        $this->actingAs($this->pengurus());
+        $anggota = Anggota::aktif()->get()->first(fn ($a) => $a->pinjaman()->where('status', 'aktif')->count() === 0);
+        $isian = ['anggota_id' => $anggota->id, 'tanggal' => now()->toDateString()];
+
+        $this->post('/pinjaman', $isian + ['pokok' => 1_000_000, 'provisi' => 5_000]);
+        $awal = Pinjaman::where('anggota_id', $anggota->id)->where('status', 'aktif')->firstOrFail();
+        $this->post("/pinjaman/{$awal->id}/bayar", ['angsuran' => 400_000, 'tanggal' => now()->toDateString(), 'metode' => 'setor']);
+        $this->post('/pinjaman', $isian + ['pokok' => 2_000_000, 'provisi' => 10_000])->assertRedirect("/pinjaman/{$awal->id}");
+
+        $this->assertSame(1, Pinjaman::where('anggota_id', $anggota->id)->where('status', 'aktif')->count());
+        $this->assertSame(3_000_000, (int) $awal->fresh()->pokok);
+        $this->assertSame(2_600_000, $awal->fresh()->sisa);
+        $this->assertSame(15_000, (int) $awal->fresh()->provisi);
+        $this->assertSame(3_000_000, (int) Transaksi::where('pinjaman_id', $awal->id)->where('jenis', 'pinjaman')->sum('jumlah'));
+    }
+
+    public function test_provisi_bisa_ditambahkan_setelah_pinjaman_dicatat(): void
+    {
+        $this->actingAs($this->pengurus());
+        $pinjaman = Pinjaman::where('status', 'aktif')->firstOrFail();
+        $awal = (int) $pinjaman->provisi;
+        $isian = ['tanggal_provisi' => now()->toDateString()];
+
+        $this->post("/pinjaman/{$pinjaman->id}/provisi", $isian + ['provisi' => 25_000])->assertSessionHas('sukses');
+        $this->post("/pinjaman/{$pinjaman->id}/provisi", $isian + ['provisi' => (int) $pinjaman->pokok])->assertSessionHasErrors('provisi');
+
+        $this->assertSame($awal + 25_000, (int) $pinjaman->fresh()->provisi);
+        $this->assertSame(25_000, (int) Transaksi::where('pinjaman_id', $pinjaman->id)->where('jenis', 'provisi')->where('tanggal', '>=', today())->sum('jumlah'));
     }
 
     public function test_pengaturan_menolak_pembagian_shu_yang_tidak_100_persen(): void

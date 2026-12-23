@@ -30,6 +30,7 @@
             <table class="tbl tbl-freeze">
                 <thead>
                     <tr>
+                        <th class="no align-bottom" rowspan="2">No</th>
                         <th rowspan="2" class="align-bottom">Anggota</th>
                         <th colspan="4" class="border-l border-slate-100 text-center!">Uang masuk</th>
                         <th colspan="2" class="border-l border-slate-100 text-center!">Uang keluar</th>
@@ -44,6 +45,7 @@
                 <tbody>
                     @forelse ($baris as $b)
                         <tr>
+                            <td class="no">{{ $loop->iteration }}</td>
                             <td><a href="{{ route('anggota.show', $b['anggota']) }}" class="font-medium whitespace-nowrap text-slate-900 hover:text-blue-700"><span class="mr-2 inline-block w-14 font-mono text-xs font-normal text-slate-400">{{ $b['anggota']->kode }}</span>{{ $b['anggota']->nama }}</a></td>
                             <td class="num border-l border-slate-100">{{ angka($b['wajib']) }}</td>
                             <td class="num">{{ angka($b['manasuka']) }}</td>
@@ -55,13 +57,13 @@
                             <td class="num">{{ angka($b['pinjaman']) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="py-12 text-center text-slate-500">Belum ada data pada bulan ini.</td></tr>
+                        <tr><td colspan="10" class="py-12 text-center text-slate-500">Belum ada data pada bulan ini.</td></tr>
                     @endforelse
                 </tbody>
                 @if ($baris)
                     <tfoot>
                         <tr>
-                            <td>Jumlah</td>
+                            <td colspan="2">Jumlah</td>
                             <td class="num border-l border-slate-100">{{ angka($jumlah['wajib']) }}</td>
                             <td class="num">{{ angka($jumlah['manasuka']) }}</td>
                             <td class="num">{{ angka($jumlah['angsuran']) }}</td>

@@ -36,6 +36,7 @@
             <table class="tbl tbl-stack">
                 <thead>
                     <tr>
+                        <th class="no">No</th>
                         <th>Tanggal</th>
                         <th>Anggota</th>
                         <th>Jenis</th>
@@ -47,6 +48,7 @@
                 <tbody>
                     @forelse ($transaksi as $t)
                         <tr>
+                            <td class="no">{{ $transaksi->firstItem() + $loop->index }}</td>
                             <td class="whitespace-nowrap text-slate-500">{{ $t->tanggal->translatedFormat('j M Y') }}</td>
                             <td data-label="Anggota">
                                 <span class="min-w-0">
@@ -69,7 +71,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="py-12 text-center text-slate-500">Tidak ada transaksi yang cocok.</td></tr>
+                        <tr><td colspan="7" class="py-12 text-center text-slate-500">Tidak ada transaksi yang cocok.</td></tr>
                     @endforelse
                 </tbody>
             </table>

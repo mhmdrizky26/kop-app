@@ -95,6 +95,10 @@
     .tbl tfoot td {
         @apply border-t border-slate-200 bg-slate-50/70 font-semibold text-slate-900;
     }
+    /* Kolom nomor urut. */
+    .tbl .no {
+        @apply w-12 text-center text-slate-500 tabular-nums;
+    }
     .tbl .num {
         @apply text-right whitespace-nowrap tabular-nums;
     }
@@ -133,7 +137,12 @@
             content: attr(data-label);
             @apply text-left text-xs font-normal text-slate-500;
         }
+        /* Di layar kecil baris menjadi kartu: nomor disembunyikan, kolom berikutnya jadi judul kartu. */
+        .tbl-stack td.no {
+            @apply hidden;
+        }
         .tbl-stack td:first-child,
+        .tbl-stack td.no + td,
         .tbl-stack td[colspan] {
             @apply block pb-1.5 text-left;
         }
@@ -156,6 +165,17 @@
         @apply bg-slate-50;
     }
     .tbl-freeze tbody tr:hover td:first-child {
+        @apply bg-blue-50;
+    }
+    /* Kolom nama di sebelah nomor ikut menempel saat digeser. */
+    .tbl-freeze th.no + th,
+    .tbl-freeze td.no + td {
+        @apply sticky left-12 z-[1] bg-white shadow-[1px_0_0_var(--color-slate-100)];
+    }
+    .tbl-freeze th.no + th {
+        @apply bg-slate-50;
+    }
+    .tbl-freeze tbody tr:hover td.no + td {
         @apply bg-blue-50;
     }
 

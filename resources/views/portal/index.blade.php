@@ -81,11 +81,6 @@
                         <div class="flex justify-between"><dt class="text-slate-500">Tanggal pinjam</dt><dd class="font-medium text-slate-900">{{ $p->tanggal->translatedFormat('j F Y') }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500">Pokok pinjaman</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($p->pokok) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500">Sudah dibayar</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($p->terbayar) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Lama pinjaman</dt><dd class="font-medium text-slate-900">{{ $p->tenor }} bulan</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Jasa</dt><dd class="font-medium text-slate-900">{{ rtrim(rtrim(number_format($p->jasa_persen, 2, ',', '.'), '0'), ',') }}% per bulan, {{ $p->jasa_metode === 'menurun' ? 'menurun' : 'tetap' }}</dd></div>
-                        <div class="flex justify-between border-t border-slate-100 pt-2.5"><dt class="text-slate-500">Angsuran pokok / bulan</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($p->tagihan_angsuran) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Jasa / bulan</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($p->tagihan_jasa) }}</dd></div>
-                        <div class="flex justify-between font-semibold text-slate-900"><dt>Total / bulan</dt><dd class="tabular-nums">{{ rupiah($p->tagihan_angsuran + $p->tagihan_jasa) }}</dd></div>
                     </dl>
                 </div>
             @empty

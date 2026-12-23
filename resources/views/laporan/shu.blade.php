@@ -90,6 +90,7 @@
             <table class="tbl tbl-stack">
                 <thead>
                     <tr>
+                        <th class="no">No</th>
                         <th>Anggota</th>
                         <th class="num">Saldo simpanan</th>
                         <th class="num">Jasa dibayar</th>
@@ -101,6 +102,7 @@
                 <tbody>
                     @foreach ($shu['perAnggota'] as $b)
                         <tr>
+                            <td class="no">{{ $loop->iteration }}</td>
                             <td><a href="{{ route('anggota.show', $b['anggota']) }}" class="font-medium whitespace-nowrap text-slate-900 hover:text-blue-700"><span class="mr-2 inline-block w-14 font-mono text-xs font-normal text-slate-400">{{ $b['anggota']->kode }}</span>{{ $b['anggota']->nama }}</a></td>
                             <td class="num" data-label="Saldo simpanan">{{ rupiah($b['simpanan'], false) }}</td>
                             <td class="num" data-label="Jasa dibayar">{{ angka($b['jasa_dibayar']) }}</td>
@@ -112,7 +114,7 @@
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td>Jumlah</td>
+                        <td colspan="2">Jumlah</td>
                         <td class="num" data-label="Saldo simpanan">{{ rupiah($shu['totalSimpanan'], false) }}</td>
                         <td class="num" data-label="Jasa dibayar">{{ rupiah($shu['totalJasa'], false) }}</td>
                         <td class="num" data-label="Dari jasa simpanan">{{ rupiah(collect($shu['perAnggota'])->sum('dari_simpanan'), false) }}</td>

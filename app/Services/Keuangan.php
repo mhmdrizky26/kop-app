@@ -107,7 +107,8 @@ class Keuangan
     ];
 
     /**
-     * Tagihan satu anggota untuk satu bulan, dihitung dari pengaturan dan pinjaman aktifnya.
+     * Tagihan satu anggota untuk satu bulan, dihitung dari pengaturan. Cicilan pinjaman dan jasanya tidak
+     * ditagihkan otomatis (nilainya 0): pengurus mengisinya sendiri saat mencatat pembayaran.
      * Simpanan pokok ikut ditagih selama anggota belum pernah membayarnya.
      * Relasi pinjamanAktif sebaiknya sudah dimuat.
      *
@@ -121,7 +122,7 @@ class Keuangan
             if ($p->tanggal->gte($periode) || $p->sisa <= 0) {
                 continue;
             }
-            $pinjaman[$p->id] = ['angsuran' => $p->tagihan_angsuran, 'jasa' => $p->tagihan_jasa, 'sisa' => $p->sisa];
+            $pinjaman[$p->id] = ['angsuran' => 0, 'jasa' => 0, 'sisa' => $p->sisa];
         }
 
         $pokok = self::pokokTertagih($anggota, $tahun, $periode);
@@ -235,7 +236,7 @@ class Keuangan
     /**
      * Mencatat satu kali pembayaran tagihan (boleh sebagian). Mengembalikan jumlah transaksi yang tercatat.
      * Pos yang sudah lunas tidak bisa dibayar lagi, sehingga tidak ada setoran ganda. Hanya simpanan manasuka
-     * yang boleh melebihi tagihan (setoran tambahan), dan angsuran boleh melebihi tagihan sampai pinjaman lunas.
+     * yang boleh melebihi tagihan (setoran tambahan). Angsuran dibatasi sisa pinjaman, jasa sesuai yang diisi.
      *
      * @param  array{pokok?: int, wajib?: int, manasuka?: int, pinjaman?: array<int, array{angsuran?: int, jasa?: int}>}  $bayar
      */
@@ -269,7 +270,7 @@ class Keuangan
                     continue;
                 }
                 $angsuran = min((int) ($isi['angsuran'] ?? 0), $pinjaman->sisa);
-                $jasa = min((int) ($isi['jasa'] ?? 0), $sisa['pinjaman'][$pinjaman->id]['jasa'] ?? 0);
+                $jasa = (int) ($isi['jasa'] ?? 0);
                 if ($angsuran > 0) {
                     $catat[] = $dasar + ['jenis' => 'angsuran', 'jumlah' => $angsuran, 'pinjaman_id' => $pinjaman->id];
                 }
@@ -308,12 +309,6 @@ class Keuangan
                     $perMetode[$anggota->caraBayar($pos)][$pos] = $sisa[$pos];
                 }
             }
-            foreach ($sisa['pinjaman'] as $id => $p) {
-                if ($p['angsuran'] + $p['jasa'] > 0) {
-                    $perMetode[$anggota->caraBayar('angsuran')]['pinjaman'][$id] = ['angsuran' => $p['angsuran'], 'jasa' => $p['jasa']];
-                }
-            }
-
             $jumlah = 0;
             foreach ($perMetode as $metode => $bayar) {
                 if ($hanyaMetode === null || $hanyaMetode === $metode) {

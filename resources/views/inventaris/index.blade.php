@@ -36,6 +36,7 @@
             <table class="tbl tbl-stack">
                 <thead>
                     <tr>
+                        <th class="no">No</th>
                         <th>Barang</th>
                         <th>Jumlah</th>
                         <th>Diperoleh</th>
@@ -49,6 +50,7 @@
                 <tbody>
                     @forelse ($barang as $b)
                         <tr @class(['text-slate-400' => $b->tanggal_dihapus])>
+                            <td class="no">{{ $loop->iteration }}</td>
                             <td>
                                 <span class="block font-medium text-slate-900">{{ $b->nama }}</span>
                                 <span class="block text-xs text-slate-500">{{ $b->lokasi ?: 'Tanpa lokasi' }}{{ $b->keterangan ? ' · '.$b->keterangan : '' }}</span>
@@ -70,14 +72,14 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="py-12 text-center text-slate-500">Belum ada barang di daftar ini.</td></tr>
+                        <tr><td colspan="9" class="py-12 text-center text-slate-500">Belum ada barang di daftar ini.</td></tr>
                     @endforelse
                 </tbody>
                 @if ($barang->isNotEmpty())
                     @php $masihAda = $barang->whereNull('tanggal_dihapus'); @endphp
                     <tfoot>
                         <tr>
-                            <td colspan="4">Jumlah</td>
+                            <td colspan="5">Jumlah</td>
                             <td class="num" data-label="Nilai perolehan">{{ rupiah($barang->sum('nilai'), false) }}</td>
                             <td class="num" data-label="Penyusutan">{{ rupiah($barang->sum($penyusutan), false) }}</td>
                             <td class="num" data-label="Nilai buku">{{ rupiah($masihAda->sum(fn ($b) => $b->nilaiBuku($hariIni)), false) }}</td>

@@ -35,6 +35,7 @@
             <table class="tbl tbl-stack">
                 <thead>
                     <tr>
+                        <th class="no">No</th>
                         <th>Anggota</th>
                         <th>Cara bayar</th>
                         <th class="num">Simpanan wajib</th>
@@ -51,9 +52,9 @@
                             $total['pinjaman'] += $s['pinjaman'];
                         @endphp
                         <tr>
+                            <td class="no">{{ $loop->iteration }}</td>
                             <td>
                                 <a href="{{ route('anggota.show', $a) }}" class="flex min-w-0 items-center gap-3">
-                                    <span class="avatar">{{ $a->inisial }}</span>
                                     <span class="min-w-0">
                                         <span class="block truncate font-medium text-slate-900 hover:text-blue-700">{{ $a->nama }}</span>
                                         <span class="text-xs text-slate-500">{{ $a->kode }}{{ $a->jabatan ? ' · '.$a->jabatan : '' }}</span>
@@ -68,13 +69,13 @@
                             <td class="num" data-label="Sisa pinjaman">{{ angka($s['pinjaman']) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="py-12 text-center text-slate-500">Tidak ada anggota yang cocok.</td></tr>
+                        <tr><td colspan="7" class="py-12 text-center text-slate-500">Tidak ada anggota yang cocok.</td></tr>
                     @endforelse
                 </tbody>
                 @if ($anggota->isNotEmpty())
                     <tfoot>
                         <tr>
-                            <td colspan="4">Jumlah</td>
+                            <td colspan="5">Jumlah</td>
                             <td class="num" data-label="Total simpanan">{{ rupiah($total['simpanan'], false) }}</td>
                             <td class="num" data-label="Sisa pinjaman">{{ rupiah($total['pinjaman'], false) }}</td>
                         </tr>

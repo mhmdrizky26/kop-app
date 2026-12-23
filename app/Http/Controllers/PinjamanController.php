@@ -28,7 +28,6 @@ class PinjamanController extends Controller
             'status' => $status,
             'beredar' => $aktif->sum('sisa'),
             'jumlahAktif' => $aktif->count(),
-            'angsuranBulanan' => $aktif->sum('tagihan_angsuran') + $aktif->sum('tagihan_jasa'),
         ]);
     }
 
@@ -36,7 +35,6 @@ class PinjamanController extends Controller
     {
         return view('pinjaman.create', [
             'anggota' => Anggota::aktif()->orderBy('nomor')->get(),
-            'tahun' => $this->tahun(),
             'terpilih' => $request->integer('anggota') ?: null,
         ]);
     }
@@ -46,25 +44,18 @@ class PinjamanController extends Controller
         $data = $request->validate([
             'anggota_id' => ['required', 'exists:anggota,id'],
             'pokok' => ['required', 'integer', 'min:100000'],
-            'tenor' => ['required', 'integer', 'between:1,120'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
-            'jasa_persen' => ['required', 'numeric', 'between:0,100'],
-            'jasa_metode' => ['required', Rule::in(['tetap', 'menurun'])],
-            'provisi_persen' => ['required', 'numeric', 'between:0,100'],
-            'keterangan' => ['nullable', 'string', 'max:255'],
-        ]);
+            'provisi' => ['nullable', 'integer', 'min:0', 'lte:pokok'],
+        ], ['provisi.lte' => 'Provisi tidak boleh melebihi jumlah pinjaman.']);
 
         $tanggal = Carbon::parse($data['tanggal']);
-        $provisi = (int) round($data['pokok'] * $data['provisi_persen'] / 100);
-        // Angsuran pokok dibulatkan ke atas per seribu; kelebihannya terkoreksi pada angsuran terakhir.
-        $angsuran = (int) (ceil($data['pokok'] / $data['tenor'] / 1000) * 1000);
+        $provisi = (int) ($data['provisi'] ?? 0);
 
-        $pinjaman = DB::transaction(function () use ($data, $tanggal, $provisi, $angsuran, $request) {
-            $pinjaman = Pinjaman::create([
+        $pinjaman = DB::transaction(function () use ($data, $tanggal, $provisi, $request) {
+            Anggota::kunci((int) $data['anggota_id']);
+            $pinjaman = Pinjaman::cairkan([
                 'anggota_id' => $data['anggota_id'], 'tanggal' => $tanggal->toDateString(),
-                'pokok' => $data['pokok'], 'tenor' => $data['tenor'], 'angsuran_pokok' => $angsuran,
-                'jasa_persen' => $data['jasa_persen'], 'jasa_metode' => $data['jasa_metode'],
-                'provisi' => $provisi, 'keterangan' => $data['keterangan'] ?? null,
+                'pokok' => $data['pokok'], 'provisi' => $provisi,
             ]);
 
             $dasar = [
@@ -72,7 +63,7 @@ class PinjamanController extends Controller
                 'tanggal' => $tanggal->toDateString(), 'periode' => $tanggal->copy()->startOfMonth()->toDateString(),
                 'sumber' => 'manual', 'user_id' => $request->user()->id,
             ];
-            Transaksi::create($dasar + ['jenis' => 'pinjaman', 'jumlah' => $pinjaman->pokok]);
+            Transaksi::create($dasar + ['jenis' => 'pinjaman', 'jumlah' => $data['pokok']]);
             if ($provisi > 0) {
                 Transaksi::create($dasar + ['jenis' => 'provisi', 'jumlah' => $provisi, 'metode' => 'setor']);
             }
@@ -80,7 +71,9 @@ class PinjamanController extends Controller
             return $pinjaman;
         });
 
-        return redirect()->route('pinjaman.show', $pinjaman)->with('sukses', 'Pinjaman baru sudah dicatat.');
+        return redirect()->route('pinjaman.show', $pinjaman)->with('sukses', $pinjaman->wasRecentlyCreated
+            ? 'Pinjaman baru sudah dicatat.'
+            : 'Ditambahkan ke pinjaman yang masih berjalan. Sisa sekarang '.rupiah($pinjaman->sisa).'.');
     }
 
     public function show(Pinjaman $pinjaman)
@@ -135,6 +128,35 @@ class PinjamanController extends Controller
         });
 
         return back()->with('sukses', 'Pembayaran pinjaman sudah dicatat.');
+    }
+
+    /** Provisi yang baru diketahui setelah pinjaman dicatat. */
+    public function provisi(Request $request, Pinjaman $pinjaman)
+    {
+        $data = $request->validate([
+            'provisi' => ['required', 'integer', 'min:1'],
+            'tanggal_provisi' => ['required', 'date', 'before_or_equal:today'],
+        ]);
+
+        $tanggal = Carbon::parse($data['tanggal_provisi']);
+
+        DB::transaction(function () use ($data, $tanggal, $pinjaman, $request) {
+            Anggota::kunci($pinjaman->anggota_id);
+            $pinjaman->refresh();
+            if ($pinjaman->provisi + $data['provisi'] > $pinjaman->pokok) {
+                throw ValidationException::withMessages(['provisi' => 'Total provisi tidak boleh melebihi jumlah pinjaman.']);
+            }
+
+            Transaksi::create([
+                'anggota_id' => $pinjaman->anggota_id, 'pinjaman_id' => $pinjaman->id, 'jenis' => 'provisi',
+                'jumlah' => $data['provisi'], 'tanggal' => $tanggal->toDateString(),
+                'periode' => $tanggal->copy()->startOfMonth()->toDateString(),
+                'metode' => 'setor', 'sumber' => 'manual', 'user_id' => $request->user()->id,
+            ]);
+            $pinjaman->increment('provisi', $data['provisi']);
+        });
+
+        return back()->with('sukses', 'Provisi sudah ditambahkan.');
     }
 
     /** Pinjaman yang salah input boleh dihapus selama belum ada angsuran. */

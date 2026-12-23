@@ -66,6 +66,7 @@
                 <table class="tbl tbl-freeze">
                     <thead>
                         <tr>
+                            <th class="no">No</th>
                             <th>Anggota</th>
                             @foreach ($kolom as $label)
                                 <th class="num">{{ $label }}</th>
@@ -80,6 +81,7 @@
                             @endphp
                             @continue($dariFile && collect($b)->only(array_keys($kolom))->sum() === 0)
                             <tr>
+                                <td class="no">{{ $loop->iteration }}</td>
                                 <td class="min-w-56">
                                     <input type="hidden" name="baris[{{ $i }}][nama]" value="{{ $b['nama'] }}">
                                     <span class="block font-medium text-slate-900">{{ $b['nama'] }}</span>

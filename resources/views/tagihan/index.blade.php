@@ -83,7 +83,7 @@
                     $lunas = $status === 'lunas';
 
                     // Cara bayar bawaan untuk form: ikut bagian yang masih tersisa jika semuanya sama, selain itu setor langsung.
-                    $caraSisa = collect(['pokok', 'wajib', 'manasuka', 'angsuran', 'jasa'])->filter(fn ($pos) => $sisa[$pos] > 0)
+                    $caraSisa = collect(['pokok', 'wajib', 'manasuka', 'angsuran', 'jasa'])->filter(fn ($pos) => $sisa[$pos] > 0 || ($pos === 'angsuran' && $sisa['pinjaman']))
                         ->map(fn ($pos) => $a->caraBayar($pos))->unique();
                     $metodeForm = $caraSisa->count() === 1 ? $caraSisa->first() : 'setor';
                 @endphp
@@ -128,6 +128,12 @@
                                 <dd @class(['shrink-0 font-medium tabular-nums', 'text-slate-900' => ! $posLunas, 'text-emerald-700' => $posLunas && $rincian])>{{ rupiah($nilai, false) }}</dd>
                             </div>
                         @endforeach
+                        @foreach ($sisa['pinjaman'] as $p)
+                            <div class="flex items-start justify-between gap-3">
+                                <dt class="text-slate-700">Sisa pinjaman</dt>
+                                <dd class="shrink-0 font-medium text-slate-900 tabular-nums">{{ rupiah($p['sisa'], false) }}</dd>
+                            </div>
+                        @endforeach
                     </dl>
 
                     {{-- Total dan tombol --}}
@@ -137,7 +143,7 @@
                             <span class="text-lg font-semibold text-slate-900 tabular-nums">{{ rupiah($lunas ? $bayar['total'] ?? 0 : $sisa['total']) }}</span>
                         </div>
                         @if ($status === 'sebagian')
-                            <p class="text-right text-xs text-slate-500">dari total {{ rupiah(max($tagihan['total'], $bayar['total'])) }}</p>
+                            <p class="text-right text-xs text-slate-500">dari total {{ rupiah($sisa['total'] + $bayar['total']) }}</p>
                         @endif
 
                         @can('ubah-data')
@@ -151,7 +157,7 @@
                                     <button class="btn btn-sm btn-primary w-full"><x-icon name="check" class="size-3.5" /> {{ $bayar ? 'Bayar sisa' : 'Bayar semua' }}</button>
                                 </form>
                             @endunless
-                            <button type="button" @class(['btn btn-sm btn-soft', 'flex-1' => $lunas]) @click="buka = buka === {{ $a->id }} ? null : {{ $a->id }}">{{ $lunas ? 'Setor tambahan' : 'Bayar sebagian' }}</button>
+                            <button type="button" @class(['btn btn-sm btn-soft', 'flex-1' => $lunas]) @click="buka = buka === {{ $a->id }} ? null : {{ $a->id }}">{{ $sisa['pinjaman'] ? 'Isi cicilan' : ($lunas ? 'Setor tambahan' : 'Bayar sebagian') }}</button>
                             @if ($bayar)
                                 <form method="POST" action="{{ route('tagihan.batal') }}" onsubmit="return confirm(@js('Batalkan semua pembayaran '.$a->nama.' bulan ini?'))">
                                     @csrf
@@ -173,7 +179,7 @@
                         <p class="text-sm font-medium text-slate-900">{{ $lunas ? 'Setoran tambahan' : 'Bayar sebagian' }}</p>
                         <p class="mb-3 text-xs text-slate-500">
                             {{ $lunas
-                                ? 'Tagihan sudah lunas. Yang masih bisa ditambah: simpanan manasuka dan angsuran lebih awal.'
+                                ? 'Tagihan simpanan sudah lunas. Yang masih bisa ditambah: simpanan manasuka dan cicilan pinjaman.'
                                 : 'Terisi sisa yang belum dibayar. Isi 0 untuk bagian yang dibayar nanti.' }}
                         </p>
                         <div class="grid gap-3 sm:grid-cols-2">
@@ -196,15 +202,13 @@
                             @foreach ($sisa['pinjaman'] as $id => $p)
                                 <div>
                                     <label class="label">Angsuran pinjaman</label>
-                                    <x-rupiah name="angsuran[{{ $id }}]" :value="$p['angsuran']" />
+                                    <x-rupiah name="angsuran[{{ $id }}]" />
                                     <p class="hint">Sisa pinjaman {{ rupiah($p['sisa']) }}</p>
                                 </div>
-                                @if ($p['jasa'] > 0)
-                                    <div>
-                                        <label class="label">Jasa pinjaman</label>
-                                        <x-rupiah name="jasa[{{ $id }}]" :value="$p['jasa']" />
-                                    </div>
-                                @endif
+                                <div>
+                                    <label class="label">Jasa pinjaman</label>
+                                    <x-rupiah name="jasa[{{ $id }}]" />
+                                </div>
                             @endforeach
                             <div>
                                 <label class="label">Cara bayar</label>

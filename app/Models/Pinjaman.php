@@ -15,9 +15,34 @@ class Pinjaman extends Model
         'jasa_persen', 'jasa_metode', 'provisi', 'status', 'keterangan',
     ];
 
+    /** Kolom rencana angsuran tidak lagi diisi dari form: cicilan dan jasa dicatat manual saat membayar. */
+    protected $attributes = [
+        'tenor' => 0, 'angsuran_pokok' => 0, 'jasa_persen' => 0, 'jasa_metode' => 'tetap',
+    ];
+
     protected function casts(): array
     {
         return ['tanggal' => 'date', 'jasa_persen' => 'float'];
+    }
+
+    /**
+     * Mencairkan pinjaman. Anggota yang masih punya pinjaman berjalan tidak mendapat pinjaman kedua:
+     * jumlah dan provisinya ditambahkan ke pinjaman itu, tanggal awalnya tetap.
+     *
+     * @param  array{anggota_id: int|string, tanggal: string, pokok: int, provisi?: int}  $data
+     */
+    public static function cairkan(array $data): self
+    {
+        $berjalan = static::where('anggota_id', $data['anggota_id'])->where('status', 'aktif')
+            ->orderBy('tanggal')->orderBy('id')->first();
+
+        if (! $berjalan) {
+            return static::create($data);
+        }
+
+        $berjalan->increment('pokok', $data['pokok'], ['provisi' => $berjalan->provisi + ($data['provisi'] ?? 0)]);
+
+        return $berjalan;
     }
 
     public function anggota(): BelongsTo
@@ -48,20 +73,6 @@ class Pinjaman extends Model
     public function getSisaAttribute(): int
     {
         return max(0, (int) $this->pokok - $this->terbayar);
-    }
-
-    /** Angsuran pokok yang ditagihkan bulan ini (tidak melebihi sisa pinjaman). */
-    public function getTagihanAngsuranAttribute(): int
-    {
-        return min((int) $this->angsuran_pokok, $this->sisa);
-    }
-
-    /** Jasa bulan ini: tetap dari pokok awal, atau menurun mengikuti sisa pinjaman. */
-    public function getTagihanJasaAttribute(): int
-    {
-        $dasar = $this->jasa_metode === 'menurun' ? $this->sisa : (int) $this->pokok;
-
-        return $this->sisa > 0 ? (int) round($dasar * $this->jasa_persen / 100) : 0;
     }
 
     public function getPersenLunasAttribute(): int

@@ -145,6 +145,7 @@ class DatabaseSeeder extends Seeder
                 }
                 Keuangan::bayarSisaTagihan($a, $tahun, $bulan, 'potong_gaji', $hariGaji, $pengurus->id);
                 Keuangan::bayarSisaTagihan($a, $tahun, $bulan, 'setor', $hariSetor, $pengurus->id);
+                $this->cicil($a, $tahun, $bulan, $hariGaji, $pengurus->id);
             }
 
             if ($berjalan) {
@@ -232,6 +233,17 @@ class DatabaseSeeder extends Seeder
             'periode' => $tanggal->copy()->startOfMonth()->toDateString(), 'jenis' => $jenis, 'metode' => $metode,
             'sumber' => $sumber, 'jumlah' => $jumlah, 'keterangan' => $keterangan,
         ]);
+    }
+
+    /** Cicilan dan jasa diisi pengurus secara manual; untuk data contoh dibayar rutin tiap bulan. */
+    private function cicil(Anggota $a, TahunBuku $tahun, Carbon $bulan, Carbon $tanggal, int $userId): void
+    {
+        $bayar = [];
+        foreach ($a->pinjamanAktif()->get()->filter(fn ($p) => $p->tanggal->lt($bulan)) as $p) {
+            $bayar[$p->id] = ['angsuran' => $p->angsuran_pokok, 'jasa' => (int) round($p->pokok * $p->jasa_persen / 100)];
+        }
+
+        Keuangan::bayarTagihan($a, $tahun, $bulan, ['pinjaman' => $bayar], 'potong_gaji', $tanggal, $userId);
     }
 
     private function pinjaman(Anggota $a, Carbon $tanggal, int $pokok, int $tenor, TahunBuku $tahun, string $sumber): Pinjaman

@@ -243,7 +243,7 @@ class ImporData
         // shortcut: data lama tidak mencatat tenor; jika angsurannya belum diketahui dianggap 10 bulan.
         $angsuran = $angsuran > 0 ? $angsuran : (int) ceil($pokok / 10);
 
-        return Pinjaman::create([
+        return Pinjaman::cairkan([
             'anggota_id' => $anggotaId, 'tanggal' => $tanggal->toDateString(), 'pokok' => $pokok,
             'tenor' => max(1, min(120, (int) ceil($pokok / $angsuran))), 'angsuran_pokok' => $angsuran,
             'jasa_persen' => $tahun->jasa_persen, 'jasa_metode' => $tahun->jasa_metode,

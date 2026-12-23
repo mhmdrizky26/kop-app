@@ -40,53 +40,6 @@
             </div>
         </div>
 
-        <div class="card" x-data="{ metode: @js(old('jasa_metode', $tahun->jasa_metode)), persen: @js((float) old('jasa_persen', $tahun->jasa_persen)) }">
-            <div class="card-head">
-                <div>
-                    <h2 class="card-title">Pinjaman</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Berlaku untuk pinjaman baru. Pinjaman yang sudah berjalan tetap memakai tarif lamanya.</p>
-                </div>
-            </div>
-            <div class="space-y-5 p-5">
-                <div class="grid gap-5 sm:grid-cols-2">
-                    <div>
-                        <label for="jasa_persen" class="label">Jasa pinjaman per bulan</label>
-                        <div class="relative">
-                            <input id="jasa_persen" type="number" step="0.01" min="0" max="100" name="jasa_persen" x-model.number="persen" class="input pr-8" required>
-                            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">%</span>
-                        </div>
-                        @error('jasa_persen') <p class="galat">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label for="provisi_persen" class="label">Provisi pinjaman baru</label>
-                        <div class="relative">
-                            <input id="provisi_persen" type="number" step="0.01" min="0" max="100" name="provisi_persen" value="{{ old('provisi_persen', $tahun->provisi_persen) }}" class="input pr-8" required>
-                            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">%</span>
-                        </div>
-                        <p class="hint">Dipotong sekali dari pinjaman saat dicairkan.</p>
-                        @error('provisi_persen') <p class="galat">{{ $message }}</p> @enderror
-                    </div>
-                </div>
-                <div>
-                    <span class="label">Cara menghitung jasa</span>
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <label class="cursor-pointer rounded-xl border border-slate-200 p-4 has-checked:border-blue-500 has-checked:bg-blue-50/60">
-                            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-900"><input type="radio" name="jasa_metode" value="tetap" x-model="metode" class="size-4 accent-blue-600"> Tetap</span>
-                            <span class="mt-1.5 block text-xs leading-relaxed text-slate-500">Dihitung dari jumlah pinjaman awal, sehingga sama setiap bulan.</span>
-                        </label>
-                        <label class="cursor-pointer rounded-xl border border-slate-200 p-4 has-checked:border-blue-500 has-checked:bg-blue-50/60">
-                            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-900"><input type="radio" name="jasa_metode" value="menurun" x-model="metode" class="size-4 accent-blue-600"> Menurun</span>
-                            <span class="mt-1.5 block text-xs leading-relaxed text-slate-500">Dihitung dari sisa pinjaman, sehingga makin kecil setiap bulan.</span>
-                        </label>
-                    </div>
-                </div>
-                <p class="rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
-                    Contoh pinjaman Rp 10.000.000 selama 10 bulan: jasa bulan pertama <span class="font-semibold text-slate-900" x-text="rupiah(10000000 * persen / 100)"></span>,
-                    bulan kelima <span class="font-semibold text-slate-900" x-text="rupiah((metode === 'menurun' ? 6000000 : 10000000) * persen / 100)"></span>.
-                </p>
-            </div>
-        </div>
-
         <div class="card" x-data="{ pos: @js($awalShu), get total() { return Math.round(Object.values(this.pos).reduce((a, b) => a + (Number(b) || 0), 0) * 100) / 100 } }">
             <div class="card-head">
                 <div>
