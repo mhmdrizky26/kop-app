@@ -41,7 +41,8 @@
 
         {{-- Sisi kanan: form masuk --}}
         <div class="relative -mt-8 flex flex-1 items-start justify-center rounded-t-3xl bg-white px-6 pt-8 pb-10 shadow-[0_-8px_24px_rgb(15_23_42/0.12)] sm:px-8 lg:mt-0 lg:items-center lg:rounded-none lg:bg-transparent lg:py-10 lg:shadow-none">
-            <div class="w-full max-w-sm">
+            {{-- Card hanya di layar lebar; di HP lembar putih di atas sudah menjadi card. Gayanya sama dengan .card. --}}
+            <div class="w-full max-w-sm lg:max-w-md lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-8 lg:shadow-md lg:shadow-slate-300/40">
                 {{-- Pilihan jenis akun --}}
                 <nav class="mb-8 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm font-medium" aria-label="Jenis akun">
                     <a href="{{ route('login') }}" @class([
