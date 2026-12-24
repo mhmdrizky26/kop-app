@@ -103,7 +103,7 @@
     </form>
 
     @unless ($baru)
-        <form id="hapus-barang" method="POST" action="{{ route('inventaris.destroy', $barang) }}" onsubmit="return confirm('Hapus catatan ini? Gunakan hanya untuk salah input. Untuk barang yang dijual atau rusak, isi tanggal dihapuskan.')">
+        <form id="hapus-barang" method="POST" action="{{ route('inventaris.destroy', $barang) }}" data-konfirmasi="Hapus catatan ini? Gunakan hanya untuk salah input. Untuk barang yang dijual atau rusak, isi tanggal dihapuskan.">
             @csrf @method('DELETE')
         </form>
     @endunless

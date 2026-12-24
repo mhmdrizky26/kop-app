@@ -14,12 +14,12 @@ class KasLain extends Model
     public const KATEGORI = [
         'pendapatan' => [
             'Laba warung KGB', 'PSAS kelas 7', 'PSAS kelas 8-9', 'Fotokopi', 'Unit jual beli',
-            'Pengembalian modal warung KGB', 'Pengembalian pinjaman di luar anggota', 'Pendapatan lain-lain',
+            'Pengembalian modal warung KGB', 'Pengembalian pinjaman di luar anggota', 'Pemasukan lain-lain',
         ],
         'biaya' => [
             'Konsumsi rapat', 'Transportasi', 'Servis dan perawatan inventaris', 'Perlengkapan kantor',
             'Alat tulis dan fotokopi', 'Rekap buku kas', 'Modal warung KGB', 'Pinjaman di luar anggota',
-            'Pinjaman paket munggahan', 'Pembelian inventaris', 'Dana sosial', 'Biaya lain-lain',
+            'Pinjaman paket munggahan', 'Pembelian inventaris', 'Dana sosial', 'Pengeluaran lain-lain',
         ],
     ];
 

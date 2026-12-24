@@ -15,9 +15,9 @@ use Carbon\Carbon;
  */
 class DokumenLaporan
 {
-    public static function rekap(Carbon $periode, TahunBuku $tahun): array
+    public static function rekap(Carbon $dari, Carbon $sampai, TahunBuku $tahun, bool $total): array
     {
-        $rekap = Keuangan::rekapBulanan($periode);
+        $rekap = Keuangan::rekap($dari, $sampai);
         $j = $rekap['jumlah'];
 
         $baris = [];
@@ -29,10 +29,10 @@ class DokumenLaporan
         }
 
         return [
-            'judul' => 'Rekapitulasi Bulanan Simpanan dan Pinjaman Anggota',
-            'periode' => 'Bulan '.$periode->translatedFormat('F Y'),
+            'judul' => 'Rekapitulasi '.($total ? 'Total' : 'Bulanan').' Simpanan dan Pinjaman Anggota',
+            'periode' => $total ? self::periodeTahun($tahun) : 'Bulan '.$dari->translatedFormat('F Y'),
             'orientasi' => 'landscape',
-            'nama_file' => 'rekap-bulanan-'.$periode->format('Y-m'),
+            'nama_file' => $total ? 'rekap-total-'.str_replace('/', '-', $tahun->nama) : 'rekap-bulanan-'.$dari->format('Y-m'),
             'tahun' => $tahun,
             'bagian' => [[
                 'judul' => null,
@@ -105,17 +105,17 @@ class DokumenLaporan
             'tahun' => $tahun,
             'bagian' => [
                 [
-                    'judul' => 'I. Pendapatan',
+                    'judul' => 'I. Pemasukan',
                     'kolom' => [['No', 'no'], ['Uraian', 'teks'], ['Jumlah (Rp)', 'uang']],
                     'baris' => $daftar($shu['pendapatan']),
-                    'jumlah' => [[null, 'Jumlah Pendapatan', $shu['totalPendapatan']]],
+                    'jumlah' => [[null, 'Jumlah Pemasukan', $shu['totalPendapatan']]],
                 ],
                 [
-                    'judul' => 'II. Biaya',
+                    'judul' => 'II. Pengeluaran',
                     'kolom' => [['No', 'no'], ['Uraian', 'teks'], ['Jumlah (Rp)', 'uang']],
                     'baris' => $daftar($shu['biaya']),
                     'jumlah' => [
-                        [null, 'Jumlah Biaya', $shu['totalBiaya']],
+                        [null, 'Jumlah Pengeluaran', $shu['totalBiaya']],
                         [null, 'Sisa Hasil Usaha Bersih (I - II)', $shu['bersih']],
                     ],
                 ],
@@ -193,7 +193,7 @@ class DokumenLaporan
                     'jumlah' => [[null, 'Jumlah', array_sum($n['laba'])]],
                 ],
                 [
-                    'judul' => 'IV. Pengeluaran Biaya',
+                    'judul' => 'IV. Pengeluaran',
                     'kolom' => [['No', 'no'], ['Uraian', 'teks'], ['Jumlah (Rp)', 'uang']],
                     'baris' => $daftar($n['biaya']),
                     'jumlah' => [

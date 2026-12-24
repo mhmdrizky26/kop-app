@@ -50,7 +50,7 @@
 
             <section class="border-t border-slate-100 pt-6">
                 <h2 class="card-title">Setoran rutin</h2>
-                <p class="mt-1 text-sm text-slate-500">Dipakai untuk menyiapkan tagihan bulanan secara otomatis. Simpanan wajib mengikuti pengaturan, sekarang {{ rupiah($tahun->simpanan_wajib) }} per bulan.</p>
+                <p class="mt-1 text-sm text-slate-500">Simpanan wajib mengikuti pengaturan, sekarang {{ rupiah($tahun->simpanan_wajib) }} per bulan. Manasuka mengikuti setoran bulan lalu; angka di sini dipakai kalau bulan lalu tidak ada setoran.</p>
                 <div class="mt-4 max-w-sm">
                     <label class="label">Simpanan manasuka per bulan</label>
                     <x-rupiah name="setoran_manasuka" :value="$anggota->setoran_manasuka" />

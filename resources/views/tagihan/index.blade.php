@@ -62,7 +62,7 @@
 
             @if ($belumPotongGaji > 0 && auth()->user()->can('ubah-data'))
                 <form method="POST" action="{{ route('tagihan.bayar-semua') }}" class="w-full sm:w-auto"
-                    onsubmit="return confirm('Tandai bagian potong gaji {{ $belumPotongGaji }} anggota sudah dibayar untuk {{ $periode->translatedFormat('F Y') }}? Bagian yang setor langsung tidak ikut ditandai.')">
+                    data-konfirmasi="Tandai bagian potong gaji {{ $belumPotongGaji }} anggota sudah dibayar untuk {{ $periode->translatedFormat('F Y') }}? Bagian yang setor langsung tidak ikut ditandai.">
                     @csrf
                     <input type="hidden" name="bulan" value="{{ $bulan }}">
                     <input type="hidden" name="kelompok" value="potong_gaji">
@@ -110,7 +110,10 @@
                     {{-- Rincian tiap bagian tagihan --}}
                     <dl class="space-y-2 border-y border-slate-100 bg-slate-50 px-4 py-3 text-sm">
                         @foreach ($posTagihan as $pos => $label)
-                            @php $nilai = max($tagihan[$pos], $bayar[$pos] ?? 0); @endphp
+                            @php
+                                // Manasuka yang sudah disetor ditampilkan sebesar yang dibayar, bukan perkiraan dari bulan lalu.
+                                $nilai = $pos === 'manasuka' && ($bayar[$pos] ?? 0) > 0 ? $bayar[$pos] : max($tagihan[$pos], $bayar[$pos] ?? 0);
+                            @endphp
                             @continue($nilai === 0)
                             @php
                                 $rincian = $bayar['rincian'][$pos] ?? null;
@@ -122,7 +125,7 @@
                                     @if ($posLunas && $rincian)
                                         <span class="flex items-center gap-1 text-xs text-emerald-700"><x-icon name="check" class="size-3" /> {{ collect($rincian['metode'])->map(fn ($m) => \App\Models\Transaksi::METODE[$m] ?? $m)->join(' + ') }} · {{ $rincian['tanggal']->translatedFormat('j M') }}</span>
                                     @else
-                                        <span class="block text-xs text-slate-400">Belum · {{ \App\Models\Transaksi::METODE[$a->caraBayar($pos)] ?? 'Setor langsung' }}</span>
+                                        <span class="block text-xs text-slate-400">{{ $pos === 'manasuka' ? 'Tidak wajib' : 'Belum' }} · {{ \App\Models\Transaksi::METODE[$a->caraBayar($pos)] ?? 'Setor langsung' }}</span>
                                     @endif
                                 </dt>
                                 <dd @class(['shrink-0 font-medium tabular-nums', 'text-slate-900' => ! $posLunas, 'text-emerald-700' => $posLunas && $rincian])>{{ rupiah($nilai, false) }}</dd>
@@ -140,10 +143,10 @@
                     <div class="mt-auto p-4">
                         <div class="flex items-baseline justify-between gap-3">
                             <span class="text-sm text-slate-500">{{ $lunas ? 'Total dibayar' : 'Belum dibayar' }}</span>
-                            <span class="text-lg font-semibold text-slate-900 tabular-nums">{{ rupiah($lunas ? $bayar['total'] ?? 0 : $sisa['total']) }}</span>
+                            <span class="text-lg font-semibold text-slate-900 tabular-nums">{{ rupiah($lunas ? $bayar['total'] ?? 0 : $sisa['tunggakan']) }}</span>
                         </div>
                         @if ($status === 'sebagian')
-                            <p class="text-right text-xs text-slate-500">dari total {{ rupiah($sisa['total'] + $bayar['total']) }}</p>
+                            <p class="text-right text-xs text-slate-500">dari total {{ rupiah($sisa['tunggakan'] + $bayar['total']) }}</p>
                         @endif
 
                         @can('ubah-data')
@@ -159,7 +162,7 @@
                             @endunless
                             <button type="button" @class(['btn btn-sm btn-soft', 'flex-1' => $lunas]) @click="buka = buka === {{ $a->id }} ? null : {{ $a->id }}">{{ $sisa['pinjaman'] ? 'Isi cicilan' : ($lunas ? 'Setor tambahan' : 'Bayar sebagian') }}</button>
                             @if ($bayar)
-                                <form method="POST" action="{{ route('tagihan.batal') }}" onsubmit="return confirm(@js('Batalkan semua pembayaran '.$a->nama.' bulan ini?'))">
+                                <form method="POST" action="{{ route('tagihan.batal') }}" data-konfirmasi="{{ 'Batalkan semua pembayaran '.$a->nama.' bulan ini?' }}">
                                     @csrf
                                     <input type="hidden" name="bulan" value="{{ $bulan }}">
                                     <input type="hidden" name="anggota_id" value="{{ $a->id }}">

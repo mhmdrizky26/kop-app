@@ -184,7 +184,7 @@ class DatabaseSeeder extends Seeder
                 $kas(18, 'pendapatan', 'PSAS kelas 8-9', 'Penyediaan soal PSAS kelas 8 dan 9', 2_400_000);
             }
             if ($n === 4) {
-                $kas(12, 'pendapatan', 'Pendapatan lain-lain', 'Bunga tabungan bank', 185_000);
+                $kas(12, 'pendapatan', 'Pemasukan lain-lain', 'Bunga tabungan bank', 185_000);
             }
 
             // Biaya usaha.

@@ -47,3 +47,16 @@ Alpine.data('pilihAnggota', (daftar = [], terpilih = null) => ({
 
 window.Alpine = Alpine;
 Alpine.start();
+
+// Form dengan data-konfirmasi ditahan dulu sampai pengurus menekan "Ya, lanjutkan" di popup.
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    const popup = document.getElementById('konfirmasi');
+    if (!form.dataset.konfirmasi || !popup) return;
+
+    e.preventDefault();
+    popup.querySelector('#konfirmasi-pesan').textContent = form.dataset.konfirmasi;
+    popup.returnValue = '';
+    popup.addEventListener('close', () => popup.returnValue === 'ya' && form.submit(), { once: true });
+    popup.showModal();
+});

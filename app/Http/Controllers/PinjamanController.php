@@ -19,9 +19,14 @@ class PinjamanController extends Controller
 
         $pinjaman = Pinjaman::with('anggota')->denganTerbayar()
             ->when($status !== 'semua', fn ($q) => $q->where('status', $status))
-            ->latest('tanggal')->latest('id')->get();
+            ->when($request->filled('cari'), fn ($q) => $q->whereHas('anggota', fn ($w) => $w
+                ->where('nama', 'like', '%'.$request->cari.'%')->orWhere('nomor', Anggota::nomorDariKode($request->cari))))
+            ->get()
+            // Urutan sama seperti daftar anggota: menurut ID anggota.
+            ->sortBy([['anggota.nomor', 'asc'], ['tanggal', 'asc'], ['id', 'asc']])->values();
 
-        $aktif = $status === 'aktif' ? $pinjaman : Pinjaman::where('status', 'aktif')->denganTerbayar()->get();
+        // Kartu ringkasan selalu menghitung semua pinjaman aktif, tidak ikut hasil pencarian.
+        $aktif = Pinjaman::where('status', 'aktif')->denganTerbayar()->get();
 
         return view('pinjaman.index', [
             'pinjaman' => $pinjaman,
@@ -157,6 +162,42 @@ class PinjamanController extends Controller
         });
 
         return back()->with('sukses', 'Provisi sudah ditambahkan.');
+    }
+
+    /**
+     * Menghapus satu catatan salah input dari riwayat pinjaman dan mengoreksi total pinjaman atau provisinya.
+     * Jumlah pinjaman tidak boleh menjadi lebih kecil dari yang sudah dicicil.
+     */
+    public function hapusTransaksi(Pinjaman $pinjaman, Transaksi $transaksi)
+    {
+        abort_unless($transaksi->pinjaman_id === $pinjaman->id, 404);
+
+        return DB::transaction(function () use ($pinjaman, $transaksi) {
+            Anggota::kunci($pinjaman->anggota_id);
+            $pinjaman->refresh();
+
+            if ($transaksi->jenis === 'pinjaman') {
+                $pokok = $pinjaman->pokok - $transaksi->jumlah;
+                $adaBayaran = $pinjaman->transaksi()->whereIn('jenis', ['angsuran', 'jasa'])->exists();
+                if ($pokok < $pinjaman->terbayar || ($pokok <= 0 && $adaBayaran)) {
+                    return back()->with('galat', 'Cicilan atau jasa yang tercatat melebihi sisa pinjaman ini. Hapus dulu cicilannya.');
+                }
+                if ($pokok <= 0) {
+                    $pinjaman->delete();
+
+                    return redirect()->route('pinjaman.index')->with('sukses', 'Pinjaman dihapus.');
+                }
+                $pinjaman->update(['pokok' => $pokok]);
+            }
+            if ($transaksi->jenis === 'provisi') {
+                $pinjaman->update(['provisi' => max(0, $pinjaman->provisi - $transaksi->jumlah)]);
+            }
+
+            $transaksi->delete();
+            $pinjaman->segarkanStatus();
+
+            return back()->with('sukses', 'Catatan dihapus.');
+        });
     }
 
     /** Pinjaman yang salah input boleh dihapus selama belum ada angsuran. */

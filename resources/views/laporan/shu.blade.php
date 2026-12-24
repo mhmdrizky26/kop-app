@@ -14,30 +14,30 @@
             <div class="card-head"><h2 class="card-title">Perhitungan Sisa Hasil Usaha</h2></div>
             <div class="grid gap-x-8 gap-y-6 p-5 sm:grid-cols-2">
                 <div>
-                    <p class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Pendapatan</p>
+                    <p class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Pemasukan</p>
                     <dl class="mt-3 space-y-2.5 text-sm">
                         @foreach ($shu['pendapatan'] as $nama => $nilai)
                             <div class="flex justify-between gap-4"><dt class="text-slate-600">{{ $nama }}</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($nilai) }}</dd></div>
                         @endforeach
-                        <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Jumlah pendapatan</dt><dd class="tabular-nums">{{ rupiah($shu['totalPendapatan']) }}</dd></div>
+                        <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Jumlah pemasukan</dt><dd class="tabular-nums">{{ rupiah($shu['totalPendapatan']) }}</dd></div>
                     </dl>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Biaya</p>
+                    <p class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Pengeluaran</p>
                     <dl class="mt-3 space-y-2.5 text-sm">
                         @forelse ($shu['biaya'] as $nama => $nilai)
                             <div class="flex justify-between gap-4"><dt class="text-slate-600">{{ $nama }}</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($nilai) }}</dd></div>
                         @empty
-                            <p class="text-slate-500">Belum ada biaya tercatat.</p>
+                            <p class="text-slate-500">Belum ada pengeluaran tercatat.</p>
                         @endforelse
-                        <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Jumlah biaya</dt><dd class="tabular-nums">{{ rupiah($shu['totalBiaya']) }}</dd></div>
+                        <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Jumlah pengeluaran</dt><dd class="tabular-nums">{{ rupiah($shu['totalBiaya']) }}</dd></div>
                     </dl>
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl bg-blue-600 px-5 py-4 text-white">
                 <div>
                     <p class="text-sm text-blue-100">SHU bersih</p>
-                    <p class="text-xs text-blue-200">Pendapatan dikurangi biaya</p>
+                    <p class="text-xs text-blue-200">Pemasukan dikurangi pengeluaran</p>
                 </div>
                 <p class="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{{ rupiah($shu['bersih']) }}</p>
             </div>

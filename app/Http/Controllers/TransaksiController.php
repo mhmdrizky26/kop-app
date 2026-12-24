@@ -8,7 +8,6 @@ use App\Services\Keuangan;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TransaksiController extends Controller
@@ -17,7 +16,7 @@ class TransaksiController extends Controller
      * Jenis yang bisa dicatat dari form: hanya penarikan simpanan.
      * Semua setoran dicatat lewat tagihan bulanan supaya tidak ada setoran ganda.
      */
-    private const JENIS_FORM = ['tarik_manasuka', 'tarik_wajib', 'tarik_pokok'];
+    private const SIMPANAN = ['pokok' => 'Simpanan pokok', 'wajib' => 'Simpanan wajib', 'manasuka' => 'Simpanan manasuka'];
 
     public function index(Request $request)
     {
@@ -37,41 +36,41 @@ class TransaksiController extends Controller
         return view('transaksi.create', [
             'anggota' => Anggota::aktif()->orderBy('nomor')->get(),
             'saldo' => Keuangan::saldo(),
-            'jenis' => collect(self::JENIS_FORM)->mapWithKeys(fn ($j) => [$j => Transaksi::JENIS[$j]]),
+            'simpanan' => self::SIMPANAN,
             'terpilih' => $request->integer('anggota') ?: null,
         ]);
     }
 
+    /** Satu kiriman bisa menarik beberapa simpanan sekaligus: tarik[pokok|wajib|manasuka] = jumlahnya. */
     public function store(Request $request)
     {
         $data = $request->validate([
             'anggota_id' => ['required', 'exists:anggota,id'],
-            'jenis' => ['required', Rule::in(self::JENIS_FORM)],
-            'jumlah' => ['required', 'integer', 'min:1'],
+            'tarik' => ['required', 'array:'.implode(',', array_keys(self::SIMPANAN))],
+            'tarik.*' => ['required', 'integer', 'min:1'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
-            'metode' => ['nullable', Rule::in(array_keys(Transaksi::METODE))],
             'keterangan' => ['nullable', 'string', 'max:255'],
-        ]);
+        ], ['tarik.required' => 'Centang simpanan yang ditarik.', 'tarik.*' => 'Isi jumlah simpanan yang dicentang.']);
 
         DB::transaction(function () use ($data, $request) {
             Anggota::kunci((int) $data['anggota_id']);
 
             // Penarikan tidak boleh melebihi saldo simpanan yang ditarik.
-            $kunci = substr($data['jenis'], 6);
-            $saldo = Keuangan::saldoAnggota((int) $data['anggota_id'])[$kunci];
-            if ($data['jumlah'] > $saldo) {
-                throw ValidationException::withMessages([
-                    'jumlah' => 'Penarikan melebihi saldo. Saldo simpanan '.$kunci.' saat ini '.rupiah($saldo).'.',
+            $saldo = Keuangan::saldoAnggota((int) $data['anggota_id']);
+            $tanggal = Carbon::parse($data['tanggal']);
+            foreach ($data['tarik'] as $kunci => $jumlah) {
+                if ($jumlah > $saldo[$kunci]) {
+                    throw ValidationException::withMessages([
+                        'tarik' => 'Penarikan melebihi saldo. Saldo simpanan '.$kunci.' saat ini '.rupiah($saldo[$kunci]).'.',
+                    ]);
+                }
+
+                Transaksi::create([
+                    'anggota_id' => $data['anggota_id'], 'jenis' => 'tarik_'.$kunci, 'jumlah' => $jumlah,
+                    'tanggal' => $tanggal->toDateString(), 'periode' => $tanggal->copy()->startOfMonth()->toDateString(),
+                    'keterangan' => $data['keterangan'] ?? null, 'sumber' => 'manual', 'user_id' => $request->user()->id,
                 ]);
             }
-            $data['metode'] = null;
-
-            $tanggal = Carbon::parse($data['tanggal']);
-            Transaksi::create($data + [
-                'periode' => $tanggal->copy()->startOfMonth()->toDateString(),
-                'sumber' => 'manual',
-                'user_id' => $request->user()->id,
-            ]);
         });
 
         return redirect()->route('transaksi.index')->with('sukses', 'Penarikan sudah dicatat.');

@@ -35,7 +35,10 @@
             </div>
             <dl class="mt-4 space-y-3 text-sm">
                 @foreach ($posTagihan as $pos => $label)
-                    @php $nilai = max($tagihan[$pos], $bayar[$pos] ?? 0); @endphp
+                    @php
+                        // Manasuka yang sudah disetor ditampilkan sebesar yang dibayar, bukan perkiraan dari bulan lalu.
+                        $nilai = $pos === 'manasuka' && ($bayar[$pos] ?? 0) > 0 ? $bayar[$pos] : max($tagihan[$pos], $bayar[$pos] ?? 0);
+                    @endphp
                     @continue($nilai === 0)
                     @php
                         $rincian = $bayar['rincian'][$pos] ?? null;
@@ -47,20 +50,20 @@
                             @if ($lunasPos && $rincian)
                                 <span class="flex items-center gap-1 text-xs text-emerald-700"><x-icon name="check" class="size-3" /> {{ collect($rincian['metode'])->map(fn ($m) => \App\Models\Transaksi::METODE[$m] ?? $m)->join(' + ') }} · {{ $rincian['tanggal']->translatedFormat('j M') }}</span>
                             @else
-                                <span class="block text-xs text-amber-700">Belum · {{ \App\Models\Transaksi::METODE[$anggota->caraBayar($pos)] ?? 'Setor langsung' }}</span>
+                                <span class="block text-xs text-amber-700">{{ $pos === 'manasuka' ? 'Tidak wajib' : 'Belum' }} · {{ \App\Models\Transaksi::METODE[$anggota->caraBayar($pos)] ?? 'Setor langsung' }}</span>
                             @endif
                         </dt>
                         <dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($nilai) }}</dd>
                     </div>
                 @endforeach
-                <div class="flex justify-between border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Total</dt><dd class="tabular-nums">{{ rupiah(max($tagihan['total'], $dibayar)) }}</dd></div>
+                <div class="flex justify-between border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Total</dt><dd class="tabular-nums">{{ rupiah($dibayar + $sisa['tunggakan']) }}</dd></div>
             </dl>
 
             {{-- Ringkasan pembayaran, menempel di bawah supaya kartu terisi penuh saat sejajar dengan kartu pinjaman --}}
             <div class="mt-auto pt-5">
                 <dl class="space-y-2.5 rounded-lg bg-slate-50 p-4 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-slate-500">Sudah dibayar</dt><dd class="font-medium text-emerald-700 tabular-nums">{{ rupiah($dibayar) }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Belum dibayar</dt><dd @class(['font-medium tabular-nums', 'text-amber-700' => $sisa['total'] > 0, 'text-slate-900' => $sisa['total'] === 0])>{{ rupiah($sisa['total']) }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Belum dibayar</dt><dd @class(['font-medium tabular-nums', 'text-amber-700' => $sisa['tunggakan'] > 0, 'text-slate-900' => $sisa['tunggakan'] === 0])>{{ rupiah($sisa['tunggakan']) }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-slate-500">Cara bayar</dt><dd class="font-medium text-slate-900">{{ $anggota->label_cara_bayar }}</dd></div>
                 </dl>
             </div>

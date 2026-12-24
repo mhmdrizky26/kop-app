@@ -132,7 +132,7 @@
                 <h2 class="card-title">Tahun buku</h2>
                 <p class="mt-0.5 text-xs text-slate-500">Saat tahun buku baru dibuka, saldo simpanan dan pinjaman otomatis berlanjut.</p>
             </div>
-            <form method="POST" action="{{ route('pengaturan.tahun-baru') }}" class="w-full sm:w-auto" onsubmit="return confirm('Buka tahun buku berikutnya? Tahun buku {{ $tahun->nama }} tidak lagi menjadi tahun aktif.')">
+            <form method="POST" action="{{ route('pengaturan.tahun-baru') }}" class="w-full sm:w-auto" data-konfirmasi="Buka tahun buku berikutnya? Tahun buku {{ $tahun->nama }} tidak lagi menjadi tahun aktif.">
                 @csrf
                 <button class="btn btn-ghost w-full sm:w-auto">Buka tahun buku berikutnya</button>
             </form>

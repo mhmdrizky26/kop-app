@@ -367,7 +367,7 @@ class AplikasiTest extends TestCase
         // Tahap 1: hanya simpanan wajib, lewat potong gaji.
         $this->post('/tagihan/bayar', ['anggota_id' => $anggota->id, 'bulan' => $bulan, 'metode' => 'potong_gaji', 'wajib' => 100000])
             ->assertSessionHas('sukses');
-        $this->assertSame('sebagian', Keuangan::daftarTagihan($tahun, $periode)->firstWhere('anggota.id', $anggota->id)['status']);
+        $this->assertSame('lunas', Keuangan::daftarTagihan($tahun, $periode)->firstWhere('anggota.id', $anggota->id)['status']);
 
         // Wajib yang sudah lunas tidak bisa tercatat lagi.
         $this->post('/tagihan/bayar', ['anggota_id' => $anggota->id, 'bulan' => $bulan, 'metode' => 'setor', 'wajib' => 100000])
@@ -389,19 +389,36 @@ class AplikasiTest extends TestCase
         $anggota = Anggota::where('nomor', 1)->firstOrFail();
         $anggota->update(['bayar_wajib' => 'potong_gaji', 'bayar_manasuka' => 'setor', 'bayar_pinjaman' => 'potong_gaji', 'setoran_manasuka' => 150000]);
         Keuangan::batalTagihan($anggota->id, $periode);
+        // Tanpa setoran bulan lalu, tagihan memakai angka bawaan anggota.
+        Keuangan::batalTagihan($anggota->id, $periode->copy()->subMonth());
 
         $this->post('/tagihan/bayar-semua', ['bulan' => $periode->format('Y-m'), 'kelompok' => 'potong_gaji'])->assertSessionHas('sukses');
 
         $baris = Keuangan::daftarTagihan($tahun, $periode)->firstWhere('anggota.id', $anggota->id);
-        $this->assertSame('sebagian', $baris['status']);
+        // Wajib sudah dibayar, jadi lunas walaupun manasuka belum disetor.
+        $this->assertSame('lunas', $baris['status']);
         $this->assertSame($baris['tagihan']['wajib'], $baris['bayar']['wajib']);
         $this->assertSame(['potong_gaji'], $baris['bayar']['rincian']['wajib']['metode']);
         $this->assertSame(0, $baris['bayar']['manasuka']);
         $this->assertSame(150000, $baris['sisa']['manasuka']);
 
-        // Manasuka yang disetor langsung melunasi tagihan.
+        // Manasuka yang disetor langsung menyusul.
         Keuangan::bayarSisaTagihan($anggota, $tahun, $periode, 'setor');
         $this->assertSame('lunas', Keuangan::daftarTagihan($tahun, $periode)->firstWhere('anggota.id', $anggota->id)['status']);
+    }
+
+    public function test_beberapa_simpanan_bisa_ditarik_sekaligus_sampai_habis(): void
+    {
+        $this->actingAs($this->pengurus());
+        $anggota = Anggota::aktif()->firstOrFail();
+        $saldo = Keuangan::saldoAnggota($anggota->id);
+        $tarik = array_filter(['pokok' => $saldo['pokok'], 'wajib' => $saldo['wajib'], 'manasuka' => $saldo['manasuka']]);
+
+        $this->post('/transaksi', ['anggota_id' => $anggota->id, 'tarik' => $tarik, 'tanggal' => now()->toDateString()])
+            ->assertRedirect('/transaksi');
+
+        $akhir = Keuangan::saldoAnggota($anggota->id);
+        $this->assertSame([0, 0, 0], [$akhir['pokok'], $akhir['wajib'], $akhir['manasuka']]);
     }
 
     public function test_penarikan_tidak_boleh_melebihi_saldo(): void
@@ -409,15 +426,17 @@ class AplikasiTest extends TestCase
         $this->actingAs($this->pengurus());
         $anggota = Anggota::first();
         $saldo = Keuangan::saldoAnggota($anggota->id);
-        $data = ['anggota_id' => $anggota->id, 'jenis' => 'tarik_manasuka', 'tanggal' => now()->toDateString()];
+        $data = ['anggota_id' => $anggota->id, 'tanggal' => now()->toDateString()];
 
-        $this->post('/transaksi', $data + ['jumlah' => $saldo['manasuka'] + 1])->assertSessionHasErrors('jumlah');
-        $this->post('/transaksi', $data + ['jumlah' => 50000])->assertRedirect('/transaksi');
+        // Satu saja melebihi saldo, seluruh penarikan dibatalkan.
+        $this->post('/transaksi', $data + ['tarik' => ['pokok' => 1, 'manasuka' => $saldo['manasuka'] + 1]])->assertSessionHasErrors('tarik');
+        $this->assertSame($saldo['pokok'], Keuangan::saldoAnggota($anggota->id)['pokok']);
 
+        $this->post('/transaksi', $data + ['tarik' => ['manasuka' => 50000]])->assertRedirect('/transaksi');
         $this->assertSame($saldo['manasuka'] - 50000, Keuangan::saldoAnggota($anggota->id)['manasuka']);
 
-        // Setoran tidak bisa lagi dicatat dari form ini; semua setoran lewat tagihan.
-        $this->post('/transaksi', ['jenis' => 'simpanan_manasuka', 'jumlah' => 50000] + $data)->assertSessionHasErrors('jenis');
+        // Hanya simpanan yang bisa ditarik; setoran tetap lewat tagihan.
+        $this->post('/transaksi', $data + ['tarik' => ['jasa' => 50000]])->assertSessionHasErrors('tarik');
     }
 
     public function test_pinjaman_baru_dengan_provisi_manual_dan_bisa_dilunasi(): void
@@ -472,6 +491,78 @@ class AplikasiTest extends TestCase
 
         $this->assertSame($awal + 25_000, (int) $pinjaman->fresh()->provisi);
         $this->assertSame(25_000, (int) Transaksi::where('pinjaman_id', $pinjaman->id)->where('jenis', 'provisi')->where('tanggal', '>=', today())->sum('jumlah'));
+    }
+
+    public function test_salah_input_di_riwayat_pinjaman_bisa_dihapus(): void
+    {
+        $this->actingAs($this->pengurus());
+        $anggota = Anggota::aktif()->get()->first(fn ($a) => $a->pinjaman()->where('status', 'aktif')->count() === 0);
+        $isian = ['anggota_id' => $anggota->id, 'tanggal' => now()->toDateString()];
+        $this->post('/pinjaman', $isian + ['pokok' => 1_000_000]);
+        $this->post('/pinjaman', $isian + ['pokok' => 2_000_000, 'provisi' => 10_000]);
+        $pinjaman = Pinjaman::where('anggota_id', $anggota->id)->where('status', 'aktif')->firstOrFail();
+        $this->post("/pinjaman/{$pinjaman->id}/bayar", ['angsuran' => 1_500_000, 'tanggal' => now()->toDateString(), 'metode' => 'setor']);
+        $baris = fn (string $jenis, int $jumlah) => "/pinjaman/{$pinjaman->id}/transaksi/".$pinjaman->transaksi()->where('jenis', $jenis)->where('jumlah', $jumlah)->firstOrFail()->id;
+
+        // Ditolak: sisa pokok 1.000.000 lebih kecil dari yang sudah dicicil.
+        $this->delete($baris('pinjaman', 2_000_000))->assertSessionHas('galat');
+        $this->assertSame(3_000_000, (int) $pinjaman->fresh()->pokok);
+
+        $this->delete($baris('provisi', 10_000))->assertSessionHas('sukses');
+        $this->delete($baris('angsuran', 1_500_000))->assertSessionHas('sukses');
+        $this->delete($baris('pinjaman', 2_000_000))->assertSessionHas('sukses');
+        $this->assertSame(1_000_000, $pinjaman->fresh()->sisa);
+        $this->assertSame(0, (int) $pinjaman->fresh()->provisi);
+
+        $this->delete($baris('pinjaman', 1_000_000))->assertRedirect('/pinjaman');
+        $this->assertNull($pinjaman->fresh());
+    }
+
+    public function test_daftar_pinjaman_urut_id_anggota_dan_bisa_dicari(): void
+    {
+        $this->actingAs($this->pengurus());
+
+        $nomor = $this->get('/pinjaman')->viewData('pinjaman')->map(fn ($p) => $p->anggota->nomor);
+        $this->assertSame($nomor->sort()->values()->all(), $nomor->all());
+
+        $anggota = Pinjaman::where('status', 'aktif')->firstOrFail()->anggota;
+        $hasil = $this->get('/pinjaman?cari='.$anggota->kode)->assertOk();
+        $this->assertSame([$anggota->id], $hasil->viewData('pinjaman')->pluck('anggota_id')->unique()->all());
+        $this->assertSame((int) $this->get('/pinjaman')->viewData('beredar'), (int) $hasil->viewData('beredar'));
+    }
+
+    public function test_rekap_total_menjumlahkan_setahun_buku_per_anggota(): void
+    {
+        $this->actingAs($this->pengurus());
+        $tahun = TahunBuku::aktif();
+
+        $hasil = $this->get('/laporan/rekap?tampil=total')->assertOk();
+        $this->assertSame(
+            (int) Transaksi::where('jenis', 'simpanan_wajib')->whereDate('tanggal', '>=', $tahun->mulai)->whereDate('tanggal', '<=', $tahun->selesai)->sum('jumlah'),
+            $hasil->viewData('jumlah')['wajib'],
+        );
+        $this->get('/laporan/rekap?tampil=total&format=xlsx')->assertOk()->assertDownload();
+    }
+
+    public function test_tagihan_simpanan_mengikuti_setoran_bulan_lalu(): void
+    {
+        $tahun = TahunBuku::aktif();
+        $anggota = Anggota::aktif()->firstOrFail();
+        $anggota->update(['setoran_manasuka' => 500_000]);
+        // Bulan di luar data contoh, supaya belum ada setoran apa pun.
+        $bulan = now()->startOfMonth()->addYears(2);
+
+        $bawaan = Keuangan::tagihan($anggota, $tahun, $bulan);
+        $this->assertSame([(int) $tahun->simpanan_wajib, 500_000], [$bawaan['wajib'], $bawaan['manasuka']]);
+
+        Keuangan::bayarTagihan($anggota, $tahun, $bulan, ['wajib' => 100_000, 'manasuka' => 100_000], 'setor');
+        $berikutnya = Keuangan::tagihan($anggota, $tahun, $bulan->copy()->addMonth());
+        $this->assertSame([(int) $tahun->simpanan_wajib, 100_000], [$berikutnya['wajib'], $berikutnya['manasuka']]);
+
+        // Setor kurang dari perkiraan tetap dianggap selesai, tidak ditagih sisanya.
+        $depan = $bulan->copy()->addMonth();
+        Keuangan::bayarTagihan($anggota, $tahun, $depan, ['manasuka' => 50_000], 'setor');
+        $this->assertSame(0, Keuangan::sisaTagihan($berikutnya, Keuangan::pembayaran($depan, $anggota->id)->first())['manasuka']);
     }
 
     public function test_pengaturan_menolak_pembagian_shu_yang_tidak_100_persen(): void

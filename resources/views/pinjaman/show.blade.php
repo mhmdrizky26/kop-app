@@ -31,7 +31,7 @@
                 <div class="card-head"><h2 class="card-title">Riwayat pinjaman</h2></div>
                 <div class="overflow-x-auto">
                     <table class="tbl tbl-stack">
-                        <thead><tr><th class="no">No</th><th>Tanggal</th><th>Jenis</th><th>Cara bayar</th><th class="num">Jumlah</th></tr></thead>
+                        <thead><tr><th class="no">No</th><th>Tanggal</th><th>Jenis</th><th>Cara bayar</th><th class="num">Jumlah</th>@can('ubah-data')<th></th>@endcan</tr></thead>
                         <tbody>
                             @foreach ($riwayat as $t)
                                 <tr>
@@ -40,6 +40,14 @@
                                     <td data-label="Jenis"><span>{{ $t->label }} @if ($t->keterangan)<span class="text-xs text-slate-500">· {{ $t->keterangan }}</span>@endif</span></td>
                                     <td class="text-slate-500" data-label="Cara bayar">{{ $t->label_metode ?? '–' }}</td>
                                     <td class="num font-medium text-slate-900" data-label="Jumlah">{{ rupiah($t->jumlah, false) }}</td>
+                                    @can('ubah-data')
+                                    <td class="text-right">
+                                        <form method="POST" action="{{ route('pinjaman.transaksi.destroy', [$pinjaman, $t]) }}" data-konfirmasi="{{ 'Hapus '.$t->label.' '.rupiah($t->jumlah).'? Tindakan ini tidak bisa dibatalkan.' }}">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-danger" aria-label="Hapus catatan"><x-icon name="trash" class="size-3.5" /></button>
+                                        </form>
+                                    </td>
+                                    @endcan
                                 </tr>
                             @endforeach
                         </tbody>
@@ -86,7 +94,7 @@
                 <form method="POST" action="{{ route('pinjaman.provisi', $pinjaman) }}" class="card p-5">
                     @csrf
                     <h2 class="card-title">Tambah provisi</h2>
-                    <p class="hint">Untuk provisi yang belum diisi saat pinjaman dicatat. Periksa angkanya: tidak bisa dibatalkan.</p>
+                    <p class="hint">Untuk provisi yang belum diisi saat pinjaman dicatat. Salah input bisa dihapus di Riwayat pinjaman.</p>
                     <div class="mt-4 space-y-4">
                         <div>
                             <label class="label">Provisi</label>
@@ -114,7 +122,7 @@
                     <x-icon name="right" class="size-4 text-slate-400" />
                 </a>
                 @if ($pinjaman->terbayar === 0 && $jasaDibayar === 0 && auth()->user()->can('ubah-data'))
-                    <form method="POST" action="{{ route('pinjaman.destroy', $pinjaman) }}" class="mt-4" onsubmit="return confirm('Hapus pinjaman ini beserta semua tambahannya? Tindakan ini tidak bisa dibatalkan.')">
+                    <form method="POST" action="{{ route('pinjaman.destroy', $pinjaman) }}" class="mt-4" data-konfirmasi="Hapus pinjaman ini beserta semua tambahannya? Tindakan ini tidak bisa dibatalkan.">
                         @csrf @method('DELETE')
                         <button class="btn btn-danger btn-sm"><x-icon name="trash" class="size-3.5" /> Hapus pinjaman (salah input)</button>
                     </form>

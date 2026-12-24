@@ -8,8 +8,8 @@
     <div @class(['grid gap-6', 'lg:grid-cols-3' => $bisaUbah])>
         <div @class(['space-y-6', 'lg:col-span-2' => $bisaUbah])>
             <div class="grid gap-4 sm:grid-cols-3">
-                <x-stat label="Pendapatan lain" :nilai="rupiah_singkat($pendapatan)" ikon="down-left" catatan="Yang dihitung dalam SHU" />
-                <x-stat label="Biaya usaha" :nilai="rupiah_singkat($biaya)" ikon="up-right" catatan="Yang dihitung dalam SHU" />
+                <x-stat label="Pemasukan lain" :nilai="rupiah_singkat($pendapatan)" ikon="down-left" catatan="Yang dihitung dalam SHU" />
+                <x-stat label="Pengeluaran usaha" :nilai="rupiah_singkat($biaya)" ikon="up-right" catatan="Yang dihitung dalam SHU" />
                 <x-stat utama label="Selisih" :nilai="rupiah_singkat($pendapatan - $biaya)" ikon="wallet" />
             </div>
 
@@ -30,13 +30,13 @@
                                         </span>
                                     </td>
                                     <td data-label="Jenis">
-                                        <span @class(['badge', 'badge-blue' => $k->tipe === 'pendapatan', 'badge-slate' => $k->tipe === 'biaya'])>{{ $k->tipe === 'pendapatan' ? 'Pendapatan' : 'Biaya' }}</span>
+                                        <span @class(['badge', 'badge-blue' => $k->tipe === 'pendapatan', 'badge-slate' => $k->tipe === 'biaya'])>{{ $k->tipe === 'pendapatan' ? 'Pemasukan' : 'Pengeluaran' }}</span>
                                         @unless ($k->masuk_shu) <span class="badge badge-amber">Di luar SHU</span> @endunless
                                     </td>
                                     <td data-label="Jumlah" @class(['num font-medium', 'text-slate-900' => $k->tipe === 'pendapatan', 'text-slate-500' => $k->tipe === 'biaya'])>{{ $k->tipe === 'biaya' ? '−' : '+' }}{{ rupiah($k->jumlah, false) }}</td>
                                     <td class="text-right">
                                         @can('ubah-data')
-                                        <form method="POST" action="{{ route('kas.destroy', $k) }}" onsubmit="return confirm('Hapus catatan ini?')">
+                                        <form method="POST" action="{{ route('kas.destroy', $k) }}" data-konfirmasi="Hapus catatan ini?">
                                             @csrf @method('DELETE')
                                             <button class="btn btn-sm btn-danger" aria-label="Hapus catatan"><x-icon name="trash" class="size-3.5" /></button>
                                         </form>
@@ -59,8 +59,8 @@
             <h2 class="card-title">Tambah catatan</h2>
             <div class="mt-4 space-y-4">
                 <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-                    <label class="tab cursor-pointer text-center" :class="tipe === 'biaya' && 'tab-on'"><input type="radio" name="tipe" value="biaya" x-model="tipe" class="sr-only"> Biaya</label>
-                    <label class="tab cursor-pointer text-center" :class="tipe === 'pendapatan' && 'tab-on'"><input type="radio" name="tipe" value="pendapatan" x-model="tipe" class="sr-only"> Pendapatan</label>
+                    <label class="tab cursor-pointer text-center" :class="tipe === 'biaya' && 'tab-on'"><input type="radio" name="tipe" value="biaya" x-model="tipe" class="sr-only"> Pengeluaran</label>
+                    <label class="tab cursor-pointer text-center" :class="tipe === 'pendapatan' && 'tab-on'"><input type="radio" name="tipe" value="pendapatan" x-model="tipe" class="sr-only"> Pemasukan</label>
                 </div>
                 <div>
                     <label for="kategori" class="label">Kategori</label>

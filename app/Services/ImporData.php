@@ -463,7 +463,7 @@ class ImporData
                 str_contains(strtolower($nama), 'servis') => 'Servis dan perawatan inventaris',
                 str_contains(strtolower($nama), 'rekap') => 'Rekap buku kas',
                 str_contains(strtolower($nama), 'charger') => 'Perlengkapan kantor',
-                default => 'Biaya lain-lain',
+                default => 'Pengeluaran lain-lain',
             };
             $hari = max(1, min((int) self::sel($bop, 'D'.$r), $bulan->daysInMonth));
             $kas($bulan->copy()->day($hari), 'biaya', $kategori, $nama, self::angka($bop, 'F'.$r));

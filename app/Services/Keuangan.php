@@ -107,7 +107,7 @@ class Keuangan
     ];
 
     /**
-     * Tagihan satu anggota untuk satu bulan, dihitung dari pengaturan. Cicilan pinjaman dan jasanya tidak
+     * Tagihan satu anggota untuk satu bulan: simpanan wajib dari pengaturan, manasuka sebesar setoran bulan lalu. Cicilan pinjaman dan jasanya tidak
      * ditagihkan otomatis (nilainya 0): pengurus mengisinya sendiri saat mencatat pembayaran.
      * Simpanan pokok ikut ditagih selama anggota belum pernah membayarnya.
      * Relasi pinjamanAktif sebaiknya sudah dimuat.
@@ -126,8 +126,11 @@ class Keuangan
         }
 
         $pokok = self::pokokTertagih($anggota, $tahun, $periode);
+        // Manasuka tidak tentu, jadi mengikuti bulan lalu; tanpa setoran bulan lalu dipakai angka bawaan anggota.
+        $lalu = self::pembayaran($periode->copy()->startOfMonth()->subMonth(), $anggota->id)->first();
+        $adaSetoran = $lalu && $lalu['wajib'] + $lalu['manasuka'] > 0;
         $wajib = (int) $tahun->simpanan_wajib;
-        $manasuka = (int) $anggota->setoran_manasuka;
+        $manasuka = $adaSetoran ? $lalu['manasuka'] : (int) $anggota->setoran_manasuka;
         $angsuran = array_sum(array_column($pinjaman, 'angsuran'));
         $jasa = array_sum(array_column($pinjaman, 'jasa'));
 
@@ -191,7 +194,7 @@ class Keuangan
 
     /**
      * Sisa tagihan setelah dikurangi pembayaran bulan itu, dengan bentuk yang sama seperti tagihan(),
-     * ditambah status: lunas, sebagian, atau belum.
+     * ditambah status: lunas, sebagian, atau belum. Lunas cukup dari simpanan pokok dan wajib; manasuka tidak wajib.
      */
     public static function sisaTagihan(array $tagihan, ?array $bayar): array
     {
@@ -207,10 +210,16 @@ class Keuangan
                 'sisa' => $p['sisa'],
             ];
         }
+        // Manasuka tidak tentu: berapa pun yang sudah disetor bulan itu dianggap selesai.
+        if (($bayar['manasuka'] ?? 0) > 0) {
+            $sisa['manasuka'] = 0;
+        }
         $sisa['angsuran'] = array_sum(array_column($sisa['pinjaman'], 'angsuran'));
         $sisa['jasa'] = array_sum(array_column($sisa['pinjaman'], 'jasa'));
         $sisa['total'] = $sisa['pokok'] + $sisa['wajib'] + $sisa['manasuka'] + $sisa['angsuran'] + $sisa['jasa'];
-        $sisa['status'] = $sisa['total'] === 0 ? 'lunas' : ($bayar ? 'sebagian' : 'belum');
+        // Yang benar-benar tunggakan hanya pokok dan wajib; "total" juga memuat manasuka untuk tombol bayar sekaligus.
+        $sisa['tunggakan'] = $sisa['pokok'] + $sisa['wajib'];
+        $sisa['status'] = $sisa['tunggakan'] === 0 ? 'lunas' : ($bayar ? 'sebagian' : 'belum');
 
         return $sisa;
     }
@@ -533,7 +542,7 @@ class Keuangan
             'Laba Usaha Warung KGB' => array_sum($usaha),
         ];
         $biaya = [
-            'Biaya Usaha' => array_sum($biayaUsaha),
+            'Pengeluaran Usaha' => array_sum($biayaUsaha),
             'Paket Munggahan Tahun Lalu' => $shu['biaya'][self::PAKET_MUNGGAHAN],
             'Uang Duduk + Doorprize' => $shu['biaya'][self::UANG_DUDUK],
             'Penyusutan dan Penghapusan Inventaris' => $shu['biaya'][self::PENYUSUTAN],
@@ -611,10 +620,9 @@ class Keuangan
      *
      * @return array{baris: array<int, array<string, mixed>>, jumlah: array<string, int>}
      */
-    public static function rekapBulanan(Carbon $periode): array
+    public static function rekap(Carbon $dari, Carbon $akhir): array
     {
-        $akhir = $periode->copy()->endOfMonth();
-        $mutasi = self::mutasi($periode, $akhir);
+        $mutasi = self::mutasi($dari, $akhir);
         $saldo = self::saldo($akhir);
 
         $kolom = ['wajib', 'manasuka', 'tarik', 'pinjaman_baru', 'angsuran', 'jasa', 'simpanan', 'pinjaman'];

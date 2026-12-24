@@ -44,7 +44,7 @@
                             <button class="btn btn-primary">Simpan</button>
                         </form>
                         @unless ($a->is(auth()->user()))
-                            <form method="POST" action="{{ route('akun.destroy', $a) }}" class="mt-3" onsubmit="return confirm(@js(($a->anggota_id ? 'Cabut hak pengurus ' : 'Hapus akun ').$a->name.'?'))">
+                            <form method="POST" action="{{ route('akun.destroy', $a) }}" class="mt-3" data-konfirmasi="{{ ($a->anggota_id ? 'Cabut hak pengurus ' : 'Hapus akun ').$a->name.'?' }}">
                                 @csrf @method('DELETE')
                                 <button class="btn btn-sm btn-danger"><x-icon name="trash" class="size-3.5" /> {{ $a->anggota_id ? 'Cabut hak pengurus' : 'Hapus akun' }}</button>
                             </form>

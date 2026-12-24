@@ -92,12 +92,12 @@
                 <div class="flex justify-between gap-4 border-t border-slate-100 pt-2.5 font-semibold text-slate-900"><dt>Jumlah</dt><dd class="tabular-nums">{{ rupiah(array_sum($n['laba'])) }}</dd></div>
             </dl>
 
-            <div class="border-t border-slate-100 px-5 pt-4"><h3 class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Pengeluaran biaya</h3></div>
+            <div class="border-t border-slate-100 px-5 pt-4"><h3 class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Pengeluaran</h3></div>
             <dl class="space-y-2.5 p-5 pt-3 text-sm">
                 @foreach ($n['biaya'] as $nama => $nilai)
                     <div>
                         <div class="flex justify-between gap-4"><dt class="text-slate-600">{{ $loop->iteration }}. {{ $nama }}</dt><dd class="font-medium text-slate-900 tabular-nums">{{ rupiah($nilai) }}</dd></div>
-                        @if ($nama === 'Biaya Usaha' && count($n['rincianBiaya']) > 0)
+                        @if ($nama === 'Pengeluaran Usaha' && count($n['rincianBiaya']) > 0)
                             <p class="mt-0.5 pl-4 text-xs text-slate-500">{{ collect($n['rincianBiaya'])->map(fn ($v, $k) => $k.' '.rupiah($v))->join(' · ') }}</p>
                         @endif
                     </div>

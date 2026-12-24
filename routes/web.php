@@ -48,6 +48,7 @@ Route::middleware(['auth', 'peran:pengurus'])->group(function () {
         Route::post('/pinjaman', [PinjamanController::class, 'store'])->name('pinjaman.store')->middleware(CegahKirimGanda::class);
         Route::post('/pinjaman/{pinjaman}/bayar', [PinjamanController::class, 'bayar'])->name('pinjaman.bayar')->middleware(CegahKirimGanda::class);
         Route::post('/pinjaman/{pinjaman}/provisi', [PinjamanController::class, 'provisi'])->name('pinjaman.provisi')->middleware(CegahKirimGanda::class);
+        Route::delete('/pinjaman/{pinjaman}/transaksi/{transaksi}', [PinjamanController::class, 'hapusTransaksi'])->name('pinjaman.transaksi.destroy');
         Route::delete('/pinjaman/{pinjaman}', [PinjamanController::class, 'destroy'])->name('pinjaman.destroy');
 
         Route::get('/anggota/baru', [AnggotaController::class, 'create'])->name('anggota.create');

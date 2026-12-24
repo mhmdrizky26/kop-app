@@ -125,6 +125,7 @@
         </header>
 
         <main class="mx-auto max-w-400 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+            @include('partials.konfirmasi')
             @include('partials.pesan')
             @yield('isi')
         </main>

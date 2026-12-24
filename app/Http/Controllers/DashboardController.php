@@ -14,7 +14,7 @@ class DashboardController extends Controller
 
         $daftar = Keuangan::daftarTagihan($tahun, $periode);
         $belum = $daftar->where('status', '!=', 'lunas')
-            ->map(fn ($b) => ['anggota' => $b['anggota'], 'total' => $b['sisa']['total'], 'status' => $b['status']]);
+            ->map(fn ($b) => ['anggota' => $b['anggota'], 'total' => $b['sisa']['tunggakan'], 'status' => $b['status']]);
 
         return view('dashboard', [
             'tahun' => $tahun,

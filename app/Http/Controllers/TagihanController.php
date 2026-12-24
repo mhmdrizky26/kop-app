@@ -23,7 +23,7 @@ class TagihanController extends Controller
             'jumlahLunas' => $baris->where('status', 'lunas')->count(),
             'jumlahSebagian' => $baris->where('status', 'sebagian')->count(),
             'terkumpul' => $baris->sum(fn ($b) => $b['bayar']['total'] ?? 0),
-            'sisaTagihan' => $baris->sum(fn ($b) => $b['sisa']['total']),
+            'sisaTagihan' => $baris->sum(fn ($b) => $b['sisa']['tunggakan']),
             'belumPotongGaji' => $baris->filter(fn ($b) => $this->adaSisaPotongGaji($b['anggota'], $b['sisa']))->count(),
         ]);
     }
@@ -87,7 +87,7 @@ class TagihanController extends Controller
 
         $jumlah = 0;
         foreach (Keuangan::daftarTagihan($tahun, $periode) as $b) {
-            if ($b['status'] === 'lunas') {
+            if ($b['sisa']['total'] === 0) {
                 continue;
             }
             if (Keuangan::bayarSisaTagihan($b['anggota'], $tahun, $periode, $hanyaMetode, null, $request->user()->id) > 0) {

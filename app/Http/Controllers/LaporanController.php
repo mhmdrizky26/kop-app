@@ -10,15 +10,18 @@ use Illuminate\Http\Request;
 /** Laporan di layar; dengan ?format=cetak|pdf|xlsx laporan yang sama dikirim dalam bentuk formal. */
 class LaporanController extends Controller
 {
-    /** Rekap satu bulan: apa yang masuk dan keluar per anggota, dan saldonya di akhir bulan. */
+    /** Rekap per anggota, satu bulan atau total setahun buku (?tampil=total): uang masuk, keluar, dan saldo akhirnya. */
     public function rekap(Request $request)
     {
         $periode = $this->periode($request);
+        $tahun = $this->tahun();
+        $total = $request->query('tampil') === 'total';
+        [$dari, $sampai] = $total ? [$tahun->mulai, $tahun->selesai] : [$periode, $periode->copy()->endOfMonth()];
         if ($format = $this->format($request)) {
-            return EksporLaporan::kirim(DokumenLaporan::rekap($periode, $this->tahun()), $format);
+            return EksporLaporan::kirim(DokumenLaporan::rekap($dari, $sampai, $tahun, $total), $format);
         }
 
-        return view('laporan.rekap', ['periode' => $periode] + Keuangan::rekapBulanan($periode));
+        return view('laporan.rekap', compact('periode', 'tahun', 'total') + Keuangan::rekap($dari, $sampai));
     }
 
     public function neraca(Request $request)
